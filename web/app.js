@@ -6,8 +6,13 @@ import { initItineraire } from './itineraire.js';
 import { initWebcams } from './webcams.js';
 import { initMeteo } from './meteo.js';
 import { initSun } from './sun.js';
+import { initGpx } from './gpx.js';
+import { initJournee } from './journee.js';
 
 let cams = null;
+let route = null;
+let journee = null;
+let sun = null;
 
 const IGN = (layer, fmt) =>
   `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}` +
@@ -333,7 +338,8 @@ function profileSvg(pts, color) {
 }
 
 const routeButtons = (kind, id) =>
-  `<div class="info-actions"><button data-route="from" data-kind="${kind}" data-id="${id}">Partir d'ici</button><button data-route="to" data-kind="${kind}" data-id="${id}">Y aller</button></div>`;
+  `<div class="info-actions"><button data-route="from" data-kind="${kind}" data-id="${id}">Partir d'ici</button><button data-route="to" data-kind="${kind}" data-id="${id}">Y aller</button></div>
+  <div class="info-actions sub"><button data-fav data-kind="${kind}" data-id="${id}">☆ Favori</button><button data-prog data-kind="${kind}" data-id="${id}">＋ Programme</button></div>`;
 const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
 
 function select(kind, id, { fly = false } = {}) {
@@ -369,7 +375,7 @@ function select(kind, id, { fly = false } = {}) {
         .filter(Boolean).join(' · ')}</p>
       <div class="sunday" id="pisteSun"></div>
       ${routeButtons('piste', id)}`;
-    sun.renderPisteSun($('#pisteSun'), lines.map((f) => f.properties.id));
+    sun?.renderPisteSun($('#pisteSun'), lines.map((f) => f.properties.id));
     map.setFilter('sel-glow', ['==', ['get', 'group'], id]);
     map.setFilter('sel-line', ['all', isLine, ['==', ['get', 'group'], id]]);
     map.setFilter('sel-glow-lift', ['==', ['get', 'id'], '']);
@@ -431,7 +437,8 @@ function featureAt(point) {
 
 map.on('click', (e) => {
   const f = featureAt(e.point);
-  if (route.handleMapClick(e, f)) return;
+  if (journee?.handleMapClick(e)) return;
+  if (route?.handleMapClick(e, f)) return;
   if (!f) return clearSelection();
   if (f.source === 'lifts') select('lift', f.properties.id);
   else select('piste', f.properties.group);
@@ -440,7 +447,7 @@ map.on('click', (e) => {
 const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: 'tip' });
 map.on('mousemove', (e) => {
   const f = featureAt(e.point);
-  map.getCanvas().style.cursor = route.picking() ? 'crosshair' : f ? 'pointer' : '';
+  map.getCanvas().style.cursor = route?.picking() || journee?.picking() ? 'crosshair' : f ? 'pointer' : '';
   if (!f) return tip.remove();
   const p = f.properties;
   const label = f.source === 'lifts' ? `${p.liftLabel} ${p.name}` : p.name ? `${p.name} (${(DIFF[p.difficulty] || DIFF.inconnue).label.toLowerCase()})` : 'Liaison';
@@ -469,10 +476,10 @@ cams = await initWebcams({ map, flyToBounds });
 
 /* ---------- Météo et soleil ---------- */
 const meteo = initMeteo();
-const sun = initSun({ map, pistes, meta });
+sun = initSun({ map, pistes, meta });
 
 /* ---------- Itinéraires ---------- */
-const route = initItineraire({ map, pistes, lifts, groups, index, flyToBounds, select, clearSelection });
+route = initItineraire({ map, pistes, lifts, groups, index, flyToBounds, select, clearSelection });
 
 // Onglets du panneau
 $('#tabs').addEventListener('click', (e) => {
@@ -480,19 +487,54 @@ $('#tabs').addEventListener('click', (e) => {
   if (b) showTab(b.dataset.tab);
 });
 function showTab(t) {
+  if ($('#tab-' + t).hidden) $('.panel-body').scrollTop = 0; // on change d'onglet : retour en haut
   for (const b of $('#tabs').children) b.classList.toggle('on', b.dataset.tab === t);
   $('#tab-carte').hidden = t !== 'carte';
   $('#tab-route').hidden = t !== 'route';
   $('#tab-meteo').hidden = t !== 'meteo';
+  $('#tab-journee').hidden = t !== 'journee';
+  $('#panel').classList.remove('collapsed');
   if (t === 'meteo') meteo.show();
 }
+window.addEventListener('show-tab', (e) => showTab(e.detail));
+
+/* ---------- Ma journée : GPX, favoris, programme, rendez-vous ---------- */
+const gpx = initGpx({ map, pistes, lifts, flyToBounds });
+journee = initJournee({ map, pistes, lifts, groups, select, route, showTab });
+
+/* ---------- Thème clair / sombre ---------- */
+const themeQuery = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  $('#theme').textContent = dark ? '☀' : '☾';
+  $('#theme').title = dark ? 'Passer en mode clair' : 'Passer en mode sombre';
+  const set = () => {
+    for (const id of ['base-ortho', 'base-planign', 'base-osm']) {
+      map.setPaintProperty(id, 'raster-brightness-max', dark ? 0.72 : 1);
+      map.setPaintProperty(id, 'raster-saturation', dark ? -0.35 : id === 'base-ortho' ? -0.1 : 0);
+    }
+    map.setSky(
+      dark
+        ? { 'sky-color': '#0b1220', 'horizon-color': '#1e293b', 'fog-color': '#111827', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.8, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 12, 0] }
+        : style.sky
+    );
+  };
+  map.isStyleLoaded() ? set() : map.once('load', set);
+}
+let dark = localStorage.getItem('theme') ? localStorage.getItem('theme') === 'dark' : themeQuery.matches;
+applyTheme(dark);
+$('#theme').onclick = () => {
+  dark = !dark;
+  localStorage.setItem('theme', dark ? 'dark' : 'light');
+  applyTheme(dark);
+};
 $('#info').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-route]');
   if (!b) return;
   showTab('route');
   $('#panel').classList.remove('collapsed');
-  route.setEndpoint(b.dataset.route, { kind: b.dataset.kind, id: b.dataset.id });
+  route?.setEndpoint(b.dataset.route, { kind: b.dataset.kind, id: b.dataset.id });
 });
 
 // Accès console pour le débogage
-window.__app = { map, select, overview, route };
+window.__app = { map, select, overview, route, gpx, journee };

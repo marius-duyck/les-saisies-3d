@@ -74,6 +74,13 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
   }
 
   function setEndpoint(which, ep) {
+    if (state.program) {
+      const other = which === 'from' ? 'to' : 'from';
+      state.program = null;
+      state[other] = null;
+      markers[other].remove();
+      inputs[other].value = '';
+    }
     state[which] = ep;
     inputs[which].value = describe(ep);
     const c = anchorOf(which, ep);
@@ -82,6 +89,7 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
   }
 
   $('#rSwap').onclick = () => {
+    if (state.program) return;
     const { from, to } = state;
     state.from = state.to = null;
     for (const w of ['from', 'to']) {
@@ -146,6 +154,7 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
 
   function compute(fly) {
     stopFlyover();
+    if (state.program) return computeProgram(fly);
     if (!state.from || !state.to) return render(null);
     const opts = { allowed: LEVELS[state.level], noDrag: state.noDrag };
     const head = [];
@@ -186,6 +195,51 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
       });
     }
     render({ path: [...head, ...main, ...tail], warn }, fly);
+  }
+
+  /* ----- Programme de la journée : enchaîner des pistes et remontées dans l'ordre ----- */
+  function showProgram(items) {
+    if (!items.length) return;
+    state.program = items.map((x) => ({ ...x }));
+    state.from = items[0];
+    state.to = items[items.length - 1];
+    inputs.from.value = describe(items[0]);
+    inputs.to.value = describe(items[items.length - 1]);
+    const a = anchorOf('from', items[0]), b = anchorOf('to', items[items.length - 1]);
+    markers.from.setLngLat([a[0], a[1]]).addTo(map);
+    markers.to.setLngLat([b[0], b[1]]).addTo(map);
+    computeProgram(true);
+  }
+
+  function computeProgram(fly) {
+    const opts = { allowed: LEVELS[state.level], noDrag: state.noDrag };
+    const path = [];
+    const warn = [];
+    let cur = null;
+    for (const it of state.program) {
+      let start, end, doing;
+      if (it.kind === 'lift') {
+        const li = liftById.get(it.id);
+        if (li == null) continue;
+        [start, end] = G.liftNodes[li];
+        doing = [liftEdge(li)];
+      } else {
+        const { top, bottom } = groupEnds(G, pistes, it.id);
+        if (top < 0) continue;
+        start = top;
+        doing = shortestPath(G, top, bottom, { onlyGroup: it.id }) || [];
+        end = doing.length ? bottom : top;
+      }
+      if (cur != null && cur !== start) {
+        const leg = shortestPath(G, cur, start, opts);
+        if (!leg) return render({ error: `Pas de liaison possible vers « ${describe(it)} » avec ce niveau. Change l'ordre ou élargis le niveau.` });
+        path.push(...leg);
+      }
+      path.push(...doing);
+      cur = end;
+    }
+    const note = `📋 Programme de la journée : ${state.program.length} étape${state.program.length > 1 ? 's' : ''}, liaisons comprises.`;
+    render({ path, warn, note }, fly);
   }
 
   /* ----- Étapes ----- */
@@ -324,6 +378,7 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
           <div class="stat"><b>↓ ${fmtAlt(down)}</b><span>à ski</span></div>
         </div>
       </div>
+      ${res.note ? `<p class="route-msg">${esc(res.note)}</p>` : ''}
       ${res.warn.map((w) => `<p class="route-msg warn">${esc(w)}</p>`).join('')}
       <div class="route-btns">
         <button id="rFly" class="primary" ${steps.length ? '' : 'disabled'}>▶ Survol 3D</button>
@@ -352,6 +407,7 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
 
   function clear() {
     stopFlyover();
+    state.program = null;
     state.from = state.to = null;
     for (const w of ['from', 'to']) {
       markers[w].remove();
@@ -449,6 +505,7 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
   for (const ev of ['mousedown', 'wheel', 'touchstart']) map.getCanvasContainer().addEventListener(ev, stopFlyover);
 
   return {
+    showProgram,
     handleMapClick,
     picking: () => !!state.pick,
     setEndpoint: (which, { kind, id }) => setEndpoint(which, { kind, id }),

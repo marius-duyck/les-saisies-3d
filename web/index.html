@@ -17,13 +17,17 @@
         <h1>Les Saisies <span>3D</span></h1>
         <p class="sub">Espace Diamant · Savoie</p>
       </div>
-      <button id="collapse" class="icon-btn" title="Réduire le panneau" aria-label="Réduire le panneau">‹</button>
+      <div class="head-btns">
+        <button id="theme" class="icon-btn" title="Passer en mode sombre" aria-label="Changer de thème">☾</button>
+        <button id="collapse" class="icon-btn" title="Réduire le panneau" aria-label="Réduire le panneau">‹</button>
+      </div>
     </header>
 
     <div class="seg tabs" id="tabs">
-      <button data-tab="carte" class="on">🗺 Carte</button>
-      <button data-tab="route">🧭 Itinéraire</button>
-      <button data-tab="meteo">☀ Météo</button>
+      <button data-tab="carte" class="on"><i>🗺</i>Carte</button>
+      <button data-tab="route"><i>🧭</i>Itinéraire</button>
+      <button data-tab="meteo"><i>⛅</i>Météo</button>
+      <button data-tab="journee"><i>⭐</i>Journée</button>
     </div>
 
     <div class="panel-body">
@@ -113,6 +117,39 @@
       <div id="rOut"></div>
      </div>
 
+     <div id="tab-journee" hidden>
+      <section>
+        <h2>Programme de la journée</h2>
+        <ol class="plist" id="progList"></ol>
+        <div class="route-btns" id="progBtns" hidden>
+          <button id="progGo" class="primary">🧭 Tracer le programme</button>
+          <button id="progClear" class="ghost">Vider</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Pistes favorites</h2>
+        <ul class="plist" id="favList"></ul>
+      </section>
+
+      <section>
+        <h2>Point de rendez-vous</h2>
+        <button id="rdvPlace" class="ghost wide">📍 Placer le rendez-vous sur la carte</button>
+        <div id="rdvOut"></div>
+      </section>
+
+      <section>
+        <h2>Ma trace GPX</h2>
+        <label class="drop">
+          <input type="file" id="gpxFile" accept=".gpx,application/gpx+xml" hidden />
+          <b>📂 Importer un fichier GPX</b>
+          <small>ou glisse-le n'importe où sur la carte</small>
+        </label>
+        <p class="hint"><a href="#" id="gpxSample">Essayer avec une journée d'exemple</a> · Exporte ta trace depuis Strava, Garmin, Ski Tracks, Slopes…</p>
+        <div id="gpxOut"></div>
+      </section>
+     </div>
+
      <div id="tab-meteo" hidden>
       <section>
         <h2>Prévisions 7 jours</h2>
@@ -154,6 +191,7 @@
   </article>
 
   <div id="pickBanner" hidden></div>
+  <div id="dropZone">Dépose ton fichier GPX pour l'afficher</div>
   <div id="flyBar" class="card" hidden>
     <div class="fly-step" id="flyStep"></div>
     <div class="fly-progress"><i id="flyProg"></i></div>
