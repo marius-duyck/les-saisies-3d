@@ -1,0 +1,105 @@
+{
+  "source": "Webcams officielles de la station des Saisies (https://www.lessaisies.com/webcams/). Lecteurs intégrés : webcam-hd.com (Trinum) et Skaping, ceux qu'utilise le site officiel.",
+  "webcams": [
+    {
+      "id": "mont-bisanne",
+      "name": "Mont Bisanne",
+      "place": "Sommet du Mont Bisanne, face au Mont-Blanc",
+      "altitude": 2000,
+      "lngLat": [6.5072, 45.7474],
+      "embed": "https://app.webcam-hd.com/les-saisies/bisanne-panoramique-2000",
+      "page": "https://www.lessaisies.com/webcams/webcam-mont-bisanne/",
+      "provider": "Trinum / webcam-hd.com"
+    },
+    {
+      "id": "bellasta",
+      "name": "Sommet Bellasta",
+      "place": "Arrivée du télésiège Bellasta, point culminant du domaine",
+      "altitude": 2067,
+      "lngLat": [6.5953, 45.7834],
+      "embed": "https://app.webcam-hd.com/les-saisies/bellasta",
+      "page": "https://www.lessaisies.com/webcams/webcam-bellasta/",
+      "provider": "Trinum / webcam-hd.com"
+    },
+    {
+      "id": "manant",
+      "name": "Le Manant",
+      "place": "Sommet du télésiège du Manant, vue sur la station",
+      "altitude": 1800,
+      "lngLat": [6.5235, 45.7484],
+      "embed": "https://www.skaping.com/les-saisies/le-manant",
+      "page": "https://www.lessaisies.com/webcams/webcam-manant/",
+      "provider": "Skaping"
+    },
+    {
+      "id": "bisanne-1500",
+      "name": "Bisanne 1500",
+      "place": "Départ de la télécabine des Rosières",
+      "altitude": 1500,
+      "lngLat": [6.5053, 45.7374],
+      "embed": "https://app.webcam-hd.com/les-saisies/bisanne-1500",
+      "page": "https://www.lessaisies.com/webcams/webcam-bisanne-1500/",
+      "provider": "Trinum / webcam-hd.com"
+    },
+    {
+      "id": "boetet",
+      "name": "Le Boëtet",
+      "place": "Caisses des remontées, face à l'espace des Chardons",
+      "altitude": 1650,
+      "lngLat": [6.5356, 45.7566],
+      "embed": "https://app.webcam-hd.com/les-saisies/boetet",
+      "page": "https://www.lessaisies.com/webcams/webcam-boetet/",
+      "provider": "Trinum / webcam-hd.com"
+    },
+    {
+      "id": "centre-station",
+      "name": "Centre station",
+      "place": "Office de tourisme, avenue des Jeux Olympiques",
+      "altitude": 1650,
+      "lngLat": [6.5387, 45.7572],
+      "embed": "https://app.webcam-hd.com/les-saisies/centre-station",
+      "page": "https://www.lessaisies.com/webcams/webcam-centre-station/",
+      "provider": "Trinum / webcam-hd.com"
+    },
+    {
+      "id": "erwin-eckl",
+      "name": "Espace Erwin Eckl",
+      "place": "Col des Saisies, vue sur le Mountain Twister",
+      "altitude": 1650,
+      "lngLat": [6.5350, 45.7597],
+      "embed": "https://app.webcam-hd.com/les-saisies/espace-erwineckl",
+      "page": "https://www.lessaisies.com/webcams/webcam-erwin-eckl/",
+      "provider": "Trinum / webcam-hd.com"
+    },
+    {
+      "id": "nordique",
+      "name": "Domaine nordique & biathlon",
+      "place": "Stade et pas de tir de biathlon",
+      "altitude": 1650,
+      "lngLat": [6.5280, 45.7618],
+      "embed": "https://app.webcam-hd.com/les-saisies/nordique",
+      "page": "https://www.lessaisies.com/webcams/webcam-nordique/",
+      "provider": "Trinum / webcam-hd.com"
+    },
+    {
+      "id": "chozal",
+      "name": "Hauteluce – Le Chozal",
+      "place": "Départ du télésiège du Chozal",
+      "altitude": 1100,
+      "lngLat": [6.5812, 45.7502],
+      "embed": "https://app.webcam-hd.com/les-saisies/hauteluce-chozal",
+      "page": "https://www.lessaisies.com/webcams/webcam-chozal/",
+      "provider": "Trinum / webcam-hd.com"
+    },
+    {
+      "id": "hauteluce-mtblanc",
+      "name": "Hauteluce village",
+      "place": "Entrée du village, vue sur le clocher et le Mont-Blanc",
+      "altitude": 1100,
+      "lngLat": [6.5838, 45.7499],
+      "embed": "https://app.webcam-hd.com/les-saisies/hauteluce-mtblanc",
+      "page": "https://www.lessaisies.com/webcams/webcam-hauteluce-mtblanc/",
+      "provider": "Trinum / webcam-hd.com"
+    }
+  ]
+}

@@ -53,6 +53,7 @@
         <label class="chk"><input type="checkbox" id="showPistes" checked /> Pistes</label>
         <label class="chk"><input type="checkbox" id="showLifts" checked /> Remontées</label>
         <label class="chk"><input type="checkbox" id="showLabels" checked /> Noms</label>
+        <label class="chk"><input type="checkbox" id="showCams" checked /> Webcams</label>
       </section>
 
       <section>
@@ -67,6 +68,12 @@
           <li><i class="lift drag"></i>Téléski / tapis</li>
         </ul>
         <p class="hint">Astuce : clic sur une couleur de la légende pour la masquer.</p>
+      </section>
+
+      <section>
+        <h2>Webcams en direct <output id="camCount"></output></h2>
+        <ul class="cam-list" id="camList"></ul>
+        <p class="hint">Webcams officielles de <a href="https://www.lessaisies.com/webcams/" target="_blank" rel="noopener">lessaisies.com</a>.</p>
       </section>
 
       <p class="hint small">Clic droit + glisser (ou Ctrl + glisser) pour tourner et incliner. Clic sur une piste pour ses infos.</p>

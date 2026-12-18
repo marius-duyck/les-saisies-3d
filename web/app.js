@@ -3,6 +3,9 @@ const maplibregl = window.maplibregl;
 
 import { DIFF, DRAG_TYPES, $, norm, fmtLen, fmtAlt, esc, hav, lineCoords, bboxOf, liftSeconds, makeSearch } from './util.js';
 import { initItineraire } from './itineraire.js';
+import { initWebcams } from './webcams.js';
+
+let cams = null;
 
 const IGN = (layer, fmt) =>
   `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}` +
@@ -324,6 +327,7 @@ const routeButtons = (kind, id) =>
 const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
 
 function select(kind, id, { fly = false } = {}) {
+  cams?.close();
   if (kind === 'piste') {
     const feats = groups.get(id) || [];
     if (!feats.length) return;
@@ -398,6 +402,8 @@ function select(kind, id, { fly = false } = {}) {
 
 function clearSelection() {
   $('#info').hidden = true;
+  $('#infoBody').innerHTML = '';
+  cams?.close();
   map.setFilter('sel-glow', ['==', ['get', 'group'], '']);
   map.setFilter('sel-line', ['==', ['get', 'group'], '']);
   map.setFilter('sel-glow-lift', ['==', ['get', 'id'], '']);
@@ -445,6 +451,9 @@ for (const f of lifts.features) {
 index.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 
 makeSearch($('#search'), $('#results'), index, (it) => select(it.kind, it.id, { fly: true }));
+
+/* ---------- Webcams ---------- */
+cams = await initWebcams({ map, flyToBounds });
 
 /* ---------- Itinéraires ---------- */
 const route = initItineraire({ map, pistes, lifts, groups, index, flyToBounds, select, clearSelection });
