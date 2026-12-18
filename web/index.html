@@ -20,10 +20,16 @@
       <button id="collapse" class="icon-btn" title="Réduire le panneau" aria-label="Réduire le panneau">‹</button>
     </header>
 
+    <div class="seg tabs" id="tabs">
+      <button data-tab="carte" class="on">🗺 Carte</button>
+      <button data-tab="route">🧭 Itinéraire</button>
+    </div>
+
     <div class="panel-body">
+     <div id="tab-carte">
       <div class="search">
         <input id="search" type="search" placeholder="Rechercher une piste ou une remontée…" autocomplete="off" />
-        <ul id="results" hidden></ul>
+        <ul id="results" class="results" hidden></ul>
       </div>
 
       <button id="overview" class="primary">⛰ Vue d'ensemble du domaine</button>
@@ -65,6 +71,39 @@
 
       <p class="hint small">Clic droit + glisser (ou Ctrl + glisser) pour tourner et incliner. Clic sur une piste pour ses infos.</p>
       <p class="hint small" id="dataInfo"></p>
+     </div>
+
+     <div id="tab-route" hidden>
+      <div class="route-fields">
+        <div class="field">
+          <span class="pin a">A</span>
+          <input id="rFrom" type="search" placeholder="Départ : piste, remontée…" autocomplete="off" />
+          <button class="icon-btn pick" data-pick="from" title="Choisir le départ sur la carte">⌖</button>
+        </div>
+        <ul id="rFromResults" class="results" hidden></ul>
+        <button id="rSwap" class="swap" title="Inverser départ et arrivée">⇅</button>
+        <div class="field">
+          <span class="pin b">B</span>
+          <input id="rTo" type="search" placeholder="Arrivée : piste, remontée…" autocomplete="off" />
+          <button class="icon-btn pick" data-pick="to" title="Choisir l'arrivée sur la carte">⌖</button>
+        </div>
+        <ul id="rToResults" class="results" hidden></ul>
+      </div>
+      <p class="hint" id="rHint">Tape un nom, clique sur ⌖ puis sur la carte, ou utilise « Partir d'ici / Y aller » dans la fiche d'une piste.</p>
+
+      <section>
+        <h2>Niveau</h2>
+        <div class="seg" id="rLevel">
+          <button data-level="all" class="on">Tous</button>
+          <button data-level="nonoire">Sans noires</button>
+          <button data-level="vb">Vertes + bleues</button>
+          <button data-level="v">Vertes</button>
+        </div>
+        <label class="chk top"><input type="checkbox" id="rNoDrag" /> Éviter les téléskis</label>
+      </section>
+
+      <div id="rOut"></div>
+     </div>
     </div>
   </aside>
 
@@ -73,6 +112,12 @@
     <div id="infoBody"></div>
   </article>
 
+  <div id="pickBanner" hidden></div>
+  <div id="flyBar" class="card" hidden>
+    <div class="fly-step" id="flyStep"></div>
+    <div class="fly-progress"><i id="flyProg"></i></div>
+    <button id="flyStop" class="icon-btn" title="Arrêter le survol">■</button>
+  </div>
   <div id="loading">Chargement du relief…</div>
 
   <script src="vendor/maplibre-gl.js"></script>

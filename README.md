@@ -2,6 +2,11 @@
 
 Carte 3D du domaine skiable de l'Espace Diamant (Les Saisies, Bisanne 1500, Hauteluce, Crest-Voland/Cohennoz, Notre-Dame-de-Bellecombe, Flumet, Praz-sur-Arly) : vrai relief, pistes colorées par difficulté, remontées, fiche de chaque piste.
 
+## Fonctionnalités
+
+- **Carte** : relief 3D réglable, fonds IGN / OSM, pistes par couleur, remontées, fiche au clic, recherche, légende.
+- **Itinéraire** : départ et arrivée (recherche, clic sur la carte ou « Partir d'ici / Y aller » dans une fiche), filtre de niveau, option sans téléski, étapes détaillées, temps estimé et survol 3D.
+
 ## Lancer l'app
 
 - **Mac** : double-cliquez sur `Lancer Les Saisies 3D.command` (la première fois : clic droit → Ouvrir).

@@ -1,15 +1,8 @@
 /* Les Saisies 3D — carte du domaine Espace Diamant (MapLibre GL JS) */
 const maplibregl = window.maplibregl;
 
-const DIFF = {
-  verte: { label: 'Verte', color: '#1fa34a' },
-  bleue: { label: 'Bleue', color: '#1e6fe0' },
-  rouge: { label: 'Rouge', color: '#e02424' },
-  noire: { label: 'Noire', color: '#111111' },
-  freeride: { label: 'Itinéraire / freeride', color: '#f08c00' },
-  inconnue: { label: 'Non classée', color: '#7a7a7a' },
-};
-const DRAG_TYPES = ['platter', 't-bar', 'j-bar', 'drag_lift', 'rope_tow', 'magic_carpet'];
+import { DIFF, DRAG_TYPES, $, norm, fmtLen, fmtAlt, esc, hav, lineCoords, bboxOf, liftSeconds, makeSearch } from './util.js';
+import { initItineraire } from './itineraire.js';
 
 const IGN = (layer, fmt) =>
   `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}` +
@@ -21,11 +14,6 @@ const ATTR = {
   ski: 'Pistes : <a href="https://openskimap.org" target="_blank">OpenSkiMap</a>, © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> (ODbL)',
   dem: 'Relief : <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank">Mapzen Terrain Tiles</a>',
 };
-
-const $ = (s) => document.querySelector(s);
-const norm = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-const fmtLen = (m) => (m >= 1000 ? (m / 1000).toFixed(m >= 10000 ? 0 : 1).replace('.', ',') + ' km' : Math.round(m) + ' m');
-const fmtAlt = (m) => (m == null ? '–' : Math.round(m).toLocaleString('fr-FR') + ' m');
 
 /* ---------- Données ---------- */
 const [pistes, lifts, meta] = await Promise.all([
@@ -280,32 +268,6 @@ $('#dataInfo').textContent = `Données : ${meta.counts.pistes} tronçons de pist
 /* ---------- Sélection et fiche ---------- */
 const INTERACTIVE = ['lift-line', 'lift-drag', 'piste-line', 'piste-freeride', 'piste-area'];
 
-function bboxOf(features) {
-  let b = [Infinity, Infinity, -Infinity, -Infinity];
-  const walk = (c) => {
-    if (typeof c[0] === 'number') {
-      b = [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.max(b[2], c[0]), Math.max(b[3], c[1])];
-    } else c.forEach(walk);
-  };
-  features.forEach((f) => walk(f.geometry.coordinates));
-  return [[b[0], b[1]], [b[2], b[3]]];
-}
-
-function hav(a, b) {
-  const r = 6371008.8, toR = Math.PI / 180;
-  const dLa = (b[1] - a[1]) * toR, dLo = (b[0] - a[0]) * toR;
-  const h = Math.sin(dLa / 2) ** 2 + Math.cos(a[1] * toR) * Math.cos(b[1] * toR) * Math.sin(dLo / 2) ** 2;
-  return 2 * r * Math.asin(Math.sqrt(h));
-}
-
-function lineCoords(f) {
-  const g = f.geometry;
-  if (g.type === 'LineString') return [g.coordinates];
-  if (g.type === 'MultiLineString') return g.coordinates;
-  if (g.type === 'Polygon') return [g.coordinates[0]];
-  return [];
-}
-
 // Profil : tronçons du plus haut au plus bas, mis bout à bout
 function profileOf(features, descending) {
   // chaque tronçon est orienté dans le sens de la pente (descente) ou de la montée
@@ -357,6 +319,8 @@ function profileSvg(pts, color) {
     <text x="${W - P}" y="${H - 6}" text-anchor="end" font-size="10" fill="#5b6b7a">${fmtAlt(z0)}</text></svg>`;
 }
 
+const routeButtons = (kind, id) =>
+  `<div class="info-actions"><button data-route="from" data-kind="${kind}" data-id="${id}">Partir d'ici</button><button data-route="to" data-kind="${kind}" data-id="${id}">Y aller</button></div>`;
 const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
 
 function select(kind, id, { fly = false } = {}) {
@@ -376,7 +340,7 @@ function select(kind, id, { fly = false } = {}) {
     const places = [...new Set(feats.map((f) => f.properties.locality).filter(Boolean))].join(', ');
     $('#infoBody').innerHTML = `
       <span class="badge ${p.difficulty}" style="--c:${d.color}"><span class="dot" style="--c:${d.color}"></span>Piste ${d.label.toLowerCase()}${p.ref ? ' · n° ' + p.ref : ''}</span>
-      <h3>${name}</h3>
+      <h3>${esc(name)}</h3>
       <p class="where">${places || 'Espace Diamant'}${feats.length > 1 ? ` · ${feats.length} tronçons` : ''}</p>
       <div class="stats">
         ${stat(fmtLen(len), 'Longueur')}
@@ -388,7 +352,8 @@ function select(kind, id, { fly = false } = {}) {
       </div>
       <div class="profile">${profileSvg(profileOf(measured, true), d.color)}</div>
       <p class="extra">${[p.grooming === 'backcountry' ? 'Non damée' : p.grooming ? 'Damée' : '', p.lit ? 'Éclairée' : '', p.snowmaking ? 'Neige de culture' : '']
-        .filter(Boolean).join(' · ')}</p>`;
+        .filter(Boolean).join(' · ')}</p>
+      ${routeButtons('piste', id)}`;
     map.setFilter('sel-glow', ['==', ['get', 'group'], id]);
     map.setFilter('sel-line', ['all', isLine, ['==', ['get', 'group'], id]]);
     map.setFilter('sel-glow-lift', ['==', ['get', 'id'], '']);
@@ -399,8 +364,7 @@ function select(kind, id, { fly = false } = {}) {
     const f = lifts.features.find((x) => x.properties.id === id);
     if (!f) return;
     const p = f.properties;
-    const speed = { gondola: 5, cable_car: 8, mixed_lift: 5, chair_lift: p.detachable ? 5 : 2.3, magic_carpet: 0.8, rope_tow: 2 }[p.liftType] ?? 3;
-    const dur = p.duration ? Math.round(p.duration / 60) : Math.max(1, Math.round(p.length / speed / 60));
+    const dur = Math.max(1, Math.round(liftSeconds(p) / 60));
     const feats = [
       p.occupancy ? `${p.occupancy} places` : '',
       p.capacity ? `${p.capacity.toLocaleString('fr-FR')} pers./h` : '',
@@ -410,7 +374,7 @@ function select(kind, id, { fly = false } = {}) {
     ].filter(Boolean);
     $('#infoBody').innerHTML = `
       <span class="badge noire" style="--c:#1b1b1b"><span class="dot lift"></span>${p.liftLabel}</span>
-      <h3>${p.name || p.liftLabel + ' sans nom'}</h3>
+      <h3>${esc(p.name || p.liftLabel + ' sans nom')}</h3>
       <p class="where">${p.locality || 'Espace Diamant'}</p>
       <div class="stats">
         ${stat(fmtLen(p.length), 'Longueur')}
@@ -421,7 +385,8 @@ function select(kind, id, { fly = false } = {}) {
         ${stat(p.length ? Math.round((Math.abs(p.rise) / p.length) * 100) + ' %' : '–', 'Pente moyenne')}
       </div>
       <div class="profile">${profileSvg(profileOf([f], false), '#1b1b1b')}</div>
-      <p class="extra">${feats.join(' · ')}</p>`;
+      <p class="extra">${feats.join(' · ')}</p>
+      ${routeButtons('lift', id)}`;
     map.setFilter('sel-glow-lift', ['==', ['get', 'id'], id]);
     map.setFilter('sel-lift', ['==', ['get', 'id'], id]);
     map.setFilter('sel-glow', ['==', ['get', 'group'], '']);
@@ -448,6 +413,7 @@ function featureAt(point) {
 
 map.on('click', (e) => {
   const f = featureAt(e.point);
+  if (route.handleMapClick(e, f)) return;
   if (!f) return clearSelection();
   if (f.source === 'lifts') select('lift', f.properties.id);
   else select('piste', f.properties.group);
@@ -456,7 +422,7 @@ map.on('click', (e) => {
 const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: 'tip' });
 map.on('mousemove', (e) => {
   const f = featureAt(e.point);
-  map.getCanvas().style.cursor = f ? 'pointer' : '';
+  map.getCanvas().style.cursor = route.picking() ? 'crosshair' : f ? 'pointer' : '';
   if (!f) return tip.remove();
   const p = f.properties;
   const label = f.source === 'lifts' ? `${p.liftLabel} ${p.name}` : p.name ? `${p.name} (${(DIFF[p.difficulty] || DIFF.inconnue).label.toLowerCase()})` : 'Liaison';
@@ -478,60 +444,28 @@ for (const f of lifts.features) {
 }
 index.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 
-const input = $('#search');
-const results = $('#results');
-let active = -1;
-let shown = [];
+makeSearch($('#search'), $('#results'), index, (it) => select(it.kind, it.id, { fly: true }));
 
-function renderResults() {
-  const q = norm(input.value);
-  if (!q) {
-    results.hidden = true;
-    return;
-  }
-  shown = index
-    .filter((it) => it.n.includes(q) || norm(it.label).includes(q))
-    .sort((a, b) => (b.n.startsWith(q) ? 1 : 0) - (a.n.startsWith(q) ? 1 : 0))
-    .slice(0, 40);
-  active = shown.length ? 0 : -1;
-  results.innerHTML = shown.length
-    ? shown
-        .map((it, i) =>
-          it.kind === 'piste'
-            ? `<li data-i="${i}" class="${i === active ? 'active' : ''}"><span class="dot" style="--c:${DIFF[it.diff]?.color}"></span>${it.name}<small>${it.where}</small></li>`
-            : `<li data-i="${i}" class="${i === active ? 'active' : ''}"><span class="dot lift"></span>${it.label} ${it.name}<small>${it.where}</small></li>`
-        )
-        .join('')
-    : '<li class="empty">Aucun résultat</li>';
-  results.hidden = false;
-}
-function pick(i) {
-  const it = shown[i];
-  if (!it) return;
-  results.hidden = true;
-  input.value = it.kind === 'piste' ? it.name : `${it.label} ${it.name}`;
-  input.blur();
-  select(it.kind, it.id, { fly: true });
-}
-input.addEventListener('input', renderResults);
-input.addEventListener('focus', renderResults);
-input.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-    e.preventDefault();
-    active = (active + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length;
-    [...results.children].forEach((li, i) => li.classList.toggle('active', i === active));
-    results.children[active]?.scrollIntoView({ block: 'nearest' });
-  } else if (e.key === 'Enter') pick(active);
-  else if (e.key === 'Escape') {
-    results.hidden = true;
-    input.blur();
-  }
+/* ---------- Itinéraires ---------- */
+const route = initItineraire({ map, pistes, lifts, groups, index, flyToBounds, select, clearSelection });
+
+// Onglets du panneau
+$('#tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-tab]');
+  if (b) showTab(b.dataset.tab);
 });
-results.addEventListener('mousedown', (e) => {
-  const li = e.target.closest('li[data-i]');
-  if (li) pick(Number(li.dataset.i));
+function showTab(t) {
+  for (const b of $('#tabs').children) b.classList.toggle('on', b.dataset.tab === t);
+  $('#tab-carte').hidden = t !== 'carte';
+  $('#tab-route').hidden = t !== 'route';
+}
+$('#info').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-route]');
+  if (!b) return;
+  showTab('route');
+  $('#panel').classList.remove('collapsed');
+  route.setEndpoint(b.dataset.route, { kind: b.dataset.kind, id: b.dataset.id });
 });
-input.addEventListener('blur', () => setTimeout(() => (results.hidden = true), 150));
 
 // Accès console pour le débogage
-window.__app = { map, select, overview };
+window.__app = { map, select, overview, route };
