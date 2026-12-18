@@ -1,0 +1,16 @@
+{
+  "name": "Espace Diamant",
+  "openskimapId": "0345d73f7a4bf0f49815ccb16306a3ec6371544b",
+  "bbox": [
+    6.4897521,
+    45.7356569,
+    6.6160267,
+    45.8423567
+  ],
+  "updated": "2026-12-18",
+  "counts": {
+    "pistes": 333,
+    "remontees": 85
+  },
+  "source": "OpenSkiMap / © contributeurs OpenStreetMap (ODbL)"
+}
