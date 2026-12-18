@@ -4,6 +4,8 @@ const maplibregl = window.maplibregl;
 import { DIFF, DRAG_TYPES, $, norm, fmtLen, fmtAlt, esc, hav, lineCoords, bboxOf, liftSeconds, makeSearch } from './util.js';
 import { initItineraire } from './itineraire.js';
 import { initWebcams } from './webcams.js';
+import { initMeteo } from './meteo.js';
+import { initSun } from './sun.js';
 
 let cams = null;
 
@@ -54,7 +56,7 @@ const style = {
     osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19, attribution: ATTR.osm },
     terrain: { type: 'raster-dem', tiles: [TERRARIUM], encoding: 'terrarium', tileSize: 256, maxzoom: 15, attribution: ATTR.dem },
     shade: { type: 'raster-dem', tiles: [TERRARIUM], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
-    pistes: { type: 'geojson', data: pistes, attribution: ATTR.ski },
+    pistes: { type: 'geojson', data: pistes, attribution: ATTR.ski, promoteId: 'id' },
     lifts: { type: 'geojson', data: lifts },
     stations: { type: 'geojson', data: stations },
   },
@@ -98,6 +100,14 @@ style.layers = [
   {
     id: 'piste-freeride', type: 'line', source: 'pistes', filter: ['all', isLine, ['==', ['get', 'difficulty'], 'freeride']],
     paint: { 'line-color': DIFF.freeride.color, 'line-width': W(1.4, 3, 7), 'line-dasharray': [2, 1.2] },
+  },
+  {
+    // couleur selon l'ensoleillement (simulation du soleil)
+    id: 'piste-sun', type: 'line', source: 'pistes', filter: isLine, layout: { visibility: 'none', 'line-join': 'round', 'line-cap': 'round' },
+    paint: {
+      'line-color': ['interpolate', ['linear'], ['coalesce', ['feature-state', 'sun'], 0.5], 0, '#3730a3', 0.5, '#a78bfa', 1, '#ffc400'],
+      'line-width': W(1.6, 3.4, 8.5),
+    },
   },
   {
     id: 'lift-casing', type: 'line', source: 'lifts',
@@ -357,7 +367,9 @@ function select(kind, id, { fly = false } = {}) {
       <div class="profile">${profileSvg(profileOf(measured, true), d.color)}</div>
       <p class="extra">${[p.grooming === 'backcountry' ? 'Non damée' : p.grooming ? 'Damée' : '', p.lit ? 'Éclairée' : '', p.snowmaking ? 'Neige de culture' : '']
         .filter(Boolean).join(' · ')}</p>
+      <div class="sunday" id="pisteSun"></div>
       ${routeButtons('piste', id)}`;
+    sun.renderPisteSun($('#pisteSun'), lines.map((f) => f.properties.id));
     map.setFilter('sel-glow', ['==', ['get', 'group'], id]);
     map.setFilter('sel-line', ['all', isLine, ['==', ['get', 'group'], id]]);
     map.setFilter('sel-glow-lift', ['==', ['get', 'id'], '']);
@@ -455,6 +467,10 @@ makeSearch($('#search'), $('#results'), index, (it) => select(it.kind, it.id, { 
 /* ---------- Webcams ---------- */
 cams = await initWebcams({ map, flyToBounds });
 
+/* ---------- Météo et soleil ---------- */
+const meteo = initMeteo();
+const sun = initSun({ map, pistes, meta });
+
 /* ---------- Itinéraires ---------- */
 const route = initItineraire({ map, pistes, lifts, groups, index, flyToBounds, select, clearSelection });
 
@@ -467,6 +483,8 @@ function showTab(t) {
   for (const b of $('#tabs').children) b.classList.toggle('on', b.dataset.tab === t);
   $('#tab-carte').hidden = t !== 'carte';
   $('#tab-route').hidden = t !== 'route';
+  $('#tab-meteo').hidden = t !== 'meteo';
+  if (t === 'meteo') meteo.show();
 }
 $('#info').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-route]');

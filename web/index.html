@@ -23,6 +23,7 @@
     <div class="seg tabs" id="tabs">
       <button data-tab="carte" class="on">🗺 Carte</button>
       <button data-tab="route">🧭 Itinéraire</button>
+      <button data-tab="meteo">☀ Météo</button>
     </div>
 
     <div class="panel-body">
@@ -110,6 +111,39 @@
       </section>
 
       <div id="rOut"></div>
+     </div>
+
+     <div id="tab-meteo" hidden>
+      <section>
+        <h2>Prévisions 7 jours</h2>
+        <div id="wxBody"><p class="hint">Chargement des prévisions…</p></div>
+      </section>
+
+      <section>
+        <h2>Avalanches</h2>
+        <a class="btn-link block" href="https://meteofrance.com/meteo-montagne/beaufortain" target="_blank" rel="noopener">⚠ Bulletin d'avalanche (BERA) Beaufortain ↗</a>
+        <p class="hint">Bulletin officiel de Météo-France pour le massif du Beaufortain, publié chaque jour vers 16 h pendant la saison. À lire avant toute sortie hors piste.</p>
+      </section>
+
+      <section>
+        <h2>Soleil et ombre</h2>
+        <label class="chk"><input type="checkbox" id="sunOn" /> Simuler le soleil et les ombres du relief</label>
+        <div id="sunCtrls" class="off">
+          <div class="sun-row">
+            <input type="date" id="sunDate" />
+            <button id="sunNow" class="ghost small">Maintenant</button>
+          </div>
+          <div class="sun-row">
+            <button id="sunPlay" class="icon-btn" title="Faire défiler la journée">▶</button>
+            <input type="range" id="sunTime" min="420" max="1140" step="5" />
+            <output id="sunTimeVal">12:00</output>
+          </div>
+          <p class="hint" id="sunInfo"></p>
+          <label class="chk top"><input type="checkbox" id="sunPistes" /> Colorer les pistes : <span class="sun-key"><i class="s"></i>soleil <i class="o"></i>ombre</span></label>
+          <p class="hint" id="sunStatus"></p>
+        </div>
+        <p class="hint">La fiche de chaque piste indique aussi ses heures d'ensoleillement pour la date choisie.</p>
+      </section>
      </div>
     </div>
   </aside>

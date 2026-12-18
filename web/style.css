@@ -268,3 +268,41 @@ a.btn-link {
 }
 a.btn-link:hover { border-color: var(--accent); }
 .hint a { color: var(--accent); text-decoration: none; }
+
+/* ---------- Météo ---------- */
+.tabs button { font-size: 13px; }
+.wx-legend { display: grid; grid-template-columns: 78px 1fr 1fr 52px; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; padding: 0 10px; }
+.wx-legend span:last-child { text-align: right; }
+.wx-day { background: rgba(18, 32, 46, 0.045); border-radius: 11px; padding: 8px 10px; margin-bottom: 7px; }
+.wx-day.today { background: rgba(11, 116, 222, 0.09); }
+.wx-head { display: flex; align-items: center; gap: 7px; font-size: 14px; margin-bottom: 4px; }
+.wx-ico { font-size: 20px; line-height: 1; }
+.wx-desc { color: var(--muted); font-size: 12px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wx-sun { font-size: 12px; color: #b7791f; white-space: nowrap; }
+.wx-row { display: grid; grid-template-columns: 78px 1fr 1fr 52px; align-items: baseline; font-size: 13px; padding: 2px 0; }
+.wx-row .lbl { font-weight: 600; font-size: 12px; }
+.wx-row .lbl small { color: var(--muted); font-weight: 400; display: block; font-size: 10px; }
+.wx-row .w { color: var(--muted); }
+.wx-row .s { text-align: right; color: var(--muted); }
+.wx-row .s.on { color: #1d4ed8; font-weight: 700; }
+.wx-iso { font-size: 12px; color: var(--muted); margin-top: 3px; border-top: 1px dashed rgba(18,32,46,.12); padding-top: 4px; }
+a.btn-link.block { display: block; color: #b45309; border-color: #fcd9a6; background: #fff8ec; }
+
+/* ---------- Soleil ---------- */
+#sunCtrls { margin-top: 8px; transition: opacity .2s; }
+#sunCtrls.off { opacity: .55; }
+.sun-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.sun-row input[type="date"] { flex: 1; padding: 7px 8px; border-radius: 9px; border: 1px solid var(--line); font: inherit; font-size: 13px; background: #fff; }
+.sun-row input[type="range"] { flex: 1; }
+.sun-row output { font-weight: 700; font-variant-numeric: tabular-nums; width: 42px; text-align: right; }
+button.ghost.small { padding: 7px 10px; font-size: 12px; }
+.sun-key { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+.sun-key i { width: 14px; height: 4px; border-radius: 2px; display: inline-block; margin-left: 4px; }
+.sun-key i.s { background: #ffc400; } .sun-key i.o { background: #3730a3; }
+.sunday { margin-top: 10px; }
+.sunbar-title { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.sunbar-title small { font-weight: 400; color: var(--muted); }
+.sunbar { display: flex; gap: 2px; height: 14px; }
+.sunbar i { flex: 1; border-radius: 3px; background: color-mix(in srgb, #ffc400 calc(var(--v) * 100%), #3730a3); }
+.sunbar-axis { position: relative; height: 14px; font-size: 10px; color: var(--muted); }
+.sunbar-axis span { position: absolute; top: 2px; transform: translateX(-2px); }
