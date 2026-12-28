@@ -4,132 +4,97 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="description" content="Le domaine skiable des Saisies et de l'Espace Diamant en 3D : pistes, itinéraires, soleil, météo et GPS." />
-  <meta name="theme-color" content="#0b74de" />
+  <meta name="theme-color" content="#ffffff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Saisies 3D" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="icon" href="icons/icon-192.png" />
   <title>Les Saisies 3D · Espace Diamant</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏔️</text></svg>" />
+  <link rel="preload" href="vendor/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="vendor/maplibre-gl.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><!-- Icônes Lucide, licence ISC --><defs><symbol id="i-arrow-down-right" viewBox="0 0 24 24"><path d="m7 7 10 10" /><path d="M17 7v10H7" /></symbol><symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></symbol><symbol id="i-arrow-up-down" viewBox="0 0 24 24"><path d="m21 16-4 4-4-4" /><path d="M17 20V4" /><path d="m3 8 4-4 4 4" /><path d="M7 4v16" /></symbol><symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol><symbol id="i-cable-car" viewBox="0 0 24 24"><path d="M10 3h.01" /><path d="M14 2h.01" /><path d="m2 9 20-5" /><path d="M12 12V6.5" /><rect width="16" height="10" x="4" y="12" rx="3" /><path d="M9 12v5" /><path d="M15 12v5" /><path d="M4 17h16" /></symbol><symbol id="i-calendar-days" viewBox="0 0 24 24"><path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /><path d="M8 13h.01" /><path d="M12 13h.01" /><path d="M16 13h.01" /><path d="M8 17h.01" /><path d="M12 17h.01" /><path d="M16 17h.01" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></symbol><symbol id="i-cloud-drizzle" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" /><path d="M8 19v1" /><path d="M8 14v1" /><path d="M16 19v1" /><path d="M16 14v1" /><path d="M12 21v1" /><path d="M12 16v1" /></symbol><symbol id="i-cloud-fog" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" /><path d="M16 17H7" /><path d="M17 21H9" /></symbol><symbol id="i-cloud-lightning" viewBox="0 0 24 24"><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973" /><path d="m13 12-3 5h4l-3 5" /></symbol><symbol id="i-cloud-rain" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" /><path d="M16 14v6" /><path d="M8 14v6" /><path d="M12 16v6" /></symbol><symbol id="i-cloud-snow" viewBox="0 0 24 24"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" /><path d="M8 15h.01" /><path d="M8 19h.01" /><path d="M12 17h.01" /><path d="M12 21h.01" /><path d="M16 15h.01" /><path d="M16 19h.01" /></symbol><symbol id="i-cloud-sun" viewBox="0 0 24 24"><path d="M12 2v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="M20 12h2" /><path d="m19.07 4.93-1.41 1.41" /><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128" /><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6" /></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9" /></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol><symbol id="i-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><line x1="22" x2="18" y1="12" y2="12" /><line x1="6" x2="2" y1="12" y2="12" /><line x1="12" x2="12" y1="6" y2="2" /><line x1="12" x2="12" y1="22" y2="18" /></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></symbol><symbol id="i-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></symbol><symbol id="i-footprints" viewBox="0 0 24 24"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0" /><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0" /><path d="M16 17h4" /><path d="M4 13h4" /></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13" /><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11" /><path d="m9 15 6-6" /></symbol><symbol id="i-list-plus" viewBox="0 0 24 24"><path d="M16 5H3" /><path d="M11 12H3" /><path d="M16 19H3" /><path d="M18 9v6" /><path d="M21 12h-6" /></symbol><symbol id="i-locate-fixed" viewBox="0 0 24 24"><line x1="2" x2="5" y1="12" y2="12" /><line x1="19" x2="22" y1="12" y2="12" /><line x1="12" x2="12" y1="2" y2="5" /><line x1="12" x2="12" y1="19" y2="22" /><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="3" /></symbol><symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /><path d="M15 5.764v15" /><path d="M9 3.236v15" /></symbol><symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M21 8V5a2 2 0 0 0-2-2h-3" /><path d="M3 16v3a2 2 0 0 0 2 2h3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" /></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol><symbol id="i-mountain-snow" viewBox="0 0 24 24"><path d="m4.557 12.585 3.161 3.1a1 1 0 0 0 1.475-.082l1.835-2.248a1 1 0 0 1 1.49-.068l1.407 1.438a1 1 0 0 0 1.347.076l3.821-3.114" /><path d="M9.895 2.553a1 1 0 0 0-1.777-.021l-.06.135-6 17A1 1 0 0 0 3.001 21h18a1 1 0 0 0 .941-1.336l-5-14a1 1 0 0 0-1.717-.296l-1.208 1.993a1 1 0 0 1-1.752-.067z" /></symbol><symbol id="i-navigation" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol><symbol id="i-route" viewBox="0 0 24 24"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" /><circle cx="18" cy="19" r="3" /><circle cx="6" cy="5" r="3" /></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol><symbol id="i-share-2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" x2="15.42" y1="13.51" y2="17.49" /><line x1="15.41" x2="8.59" y1="6.51" y2="10.49" /></symbol><symbol id="i-smartphone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2" ry="2" /><path d="M12 18h.01" /></symbol><symbol id="i-snowflake" viewBox="0 0 24 24"><path d="m10 20-1.25-2.5L6 18" /><path d="M10 4 8.75 6.5 6 6" /><path d="m14 20 1.25-2.5L18 18" /><path d="m14 4 1.25 2.5L18 6" /><path d="m17 21-3-6h-4" /><path d="m17 3-3 6 1.5 3" /><path d="M2 12h6.5L10 9" /><path d="m20 10-1.5 2 1.5 2" /><path d="M22 12h-6.5L14 15" /><path d="m4 10 1.5 2L4 14" /><path d="m7 21 3-6-1.5-3" /><path d="m7 3 3 6h4" /></symbol><symbol id="i-square" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" /></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></symbol><symbol id="i-thermometer" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0" /></symbol><symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 3v12" /><path d="m17 8-5-5-5 5" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /></symbol><symbol id="i-video" viewBox="0 0 24 24"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" /><rect x="2" y="6" width="14" height="12" rx="2" /></symbol><symbol id="i-wind" viewBox="0 0 24 24"><path d="M12.8 19.6A2 2 0 1 0 14 16H2" /><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2" /><path d="M9.8 4.4A2 2 0 1 1 11 8H2" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" /></symbol></defs></svg>
   <div id="map"></div>
 
-  <aside id="panel" class="card">
-    <header class="panel-head">
-      <div>
-        <h1>Les Saisies <span>3D</span></h1>
-        <p class="sub">Espace Diamant · Savoie</p>
-      </div>
-      <div class="head-btns">
-        <button id="theme" class="icon-btn" title="Passer en mode sombre" aria-label="Changer de thème">☾</button>
-        <button id="collapse" class="icon-btn" title="Réduire le panneau" aria-label="Réduire le panneau">‹</button>
-      </div>
-    </header>
-
-    <div class="seg tabs" id="tabs">
-      <button data-tab="carte" class="on"><i>🗺</i>Carte</button>
-      <button data-tab="route"><i>🧭</i>Itinéraire</button>
-      <button data-tab="meteo"><i>⛅</i>Météo</button>
-      <button data-tab="journee"><i>⭐</i>Journée</button>
+  <nav id="rail" aria-label="Navigation">
+    <img id="brand" src="icons/icon-192.png" alt="Les Saisies 3D" width="40" height="40" />
+    <div id="tabs">
+      <button data-tab="carte" class="on"><i><svg class="i" aria-hidden="true"><use href="#i-mountain-snow"/></svg></i>Domaine</button>
+      <button data-tab="route"><i><svg class="i" aria-hidden="true"><use href="#i-route"/></svg></i>Itinéraire</button>
+      <button data-tab="meteo"><i><svg class="i" aria-hidden="true"><use href="#i-cloud-sun"/></svg></i>Météo</button>
+      <button data-tab="journee"><i><svg class="i" aria-hidden="true"><use href="#i-calendar-days"/></svg></i>Journée</button>
     </div>
+  </nav>
+
+  <aside id="panel">
+    <header class="panel-head">
+      <h1 id="panelTitle">Les Saisies</h1>
+      <button id="collapse" class="icon-btn" title="Fermer le volet" aria-label="Fermer le volet"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
 
     <div class="panel-body">
      <div id="tab-carte">
-      <div class="search">
-        <input id="search" type="search" placeholder="Rechercher une piste ou une remontée…" autocomplete="off" />
-        <ul id="results" class="results" hidden></ul>
-      </div>
-
-      <button id="overview" class="primary">⛰ Vue d'ensemble du domaine</button>
-
-      <section>
-        <h2>Fond de carte</h2>
-        <div class="seg" id="basemap">
-          <button data-base="ortho" class="on">Photo IGN</button>
-          <button data-base="planign">Plan IGN</button>
-          <button data-base="osm">OSM</button>
-        </div>
-      </section>
-
-      <section>
-        <h2>Relief <output id="exagVal">×1,3</output></h2>
-        <input id="exag" type="range" min="1" max="3" step="0.1" value="1.3" />
-      </section>
-
-      <section>
-        <h2>Afficher</h2>
-        <label class="chk"><input type="checkbox" id="showPistes" checked /> Pistes</label>
-        <label class="chk"><input type="checkbox" id="showLifts" checked /> Remontées</label>
-        <label class="chk"><input type="checkbox" id="showLabels" checked /> Noms</label>
-        <label class="chk"><input type="checkbox" id="showCams" checked /> Webcams</label>
-      </section>
-
-      <section>
-        <h2>Légende</h2>
-        <ul class="legend" id="legend">
-          <li data-diff="verte"><i style="--c:var(--verte)"></i>Verte <small></small></li>
-          <li data-diff="bleue"><i style="--c:var(--bleue)"></i>Bleue <small></small></li>
-          <li data-diff="rouge"><i style="--c:var(--rouge)"></i>Rouge <small></small></li>
-          <li data-diff="noire"><i style="--c:var(--noire)"></i>Noire <small></small></li>
-          <li data-diff="freeride"><i class="dash" style="--c:var(--freeride)"></i>Itinéraire / freeride <small></small></li>
-          <li><i class="lift"></i>Télésiège / télécabine</li>
-          <li><i class="lift drag"></i>Téléski / tapis</li>
-        </ul>
-        <p class="hint">Astuce : clic sur une couleur de la légende pour la masquer.</p>
-      </section>
+      <p class="lead" id="dataInfo"></p>
+      <ul class="legend" id="legend">
+        <li data-diff="verte" style="--c:var(--verte)"><i></i><small></small>Vertes</li>
+        <li data-diff="bleue" style="--c:var(--bleue)"><i></i><small></small>Bleues</li>
+        <li data-diff="rouge" style="--c:var(--rouge)"><i></i><small></small>Rouges</li>
+        <li data-diff="noire" style="--c:var(--noire)"><i></i><small></small>Noires</li>
+        <li data-diff="freeride" style="--c:var(--freeride)" class="wide"><i></i><small></small>Itinéraires freeride</li>
+      </ul>
+      <p class="hint">Touche une couleur pour masquer ou afficher ces pistes.</p>
 
       <section>
         <h2>Webcams en direct <output id="camCount"></output></h2>
         <ul class="cam-list" id="camList"></ul>
-        <p class="hint">Webcams officielles de <a href="https://www.lessaisies.com/webcams/" target="_blank" rel="noopener">lessaisies.com</a>.</p>
+        <p class="hint">Webcams officielles de <a href="https://www.lessaisies.com/webcams/" target="_blank" rel="noopener">lessaisies.com</a></p>
       </section>
 
       <section id="offline">
-        <h2>Sur les pistes, sans réseau</h2>
-        <button id="installBtn" class="ghost wide" hidden>📲 Installer l'app</button>
+        <h2>Skier sans réseau</h2>
+        <button id="installBtn" class="btn ghost full" hidden><svg class="i" aria-hidden="true"><use href="#i-smartphone"/></svg>Installer l'app</button>
         <p class="hint" id="installHelp" hidden>Sur iPhone : ouvre cette page dans Safari, touche <b>Partager</b> puis <b>Sur l'écran d'accueil</b>.</p>
-        <button id="offBtn" class="primary">Télécharger le domaine (≈ 40 Mo)</button>
-        <div id="offBar" class="fly-progress" hidden><i></i></div>
+        <button id="offBtn" class="btn primary full">Télécharger le domaine (≈ 40 Mo)</button>
+        <div id="offBar" class="progress" hidden><i></i></div>
         <p class="hint" id="offTxt"></p>
-        <button id="offDel" class="ghost small" hidden>Supprimer les cartes téléchargées</button>
+        <button id="offDel" class="btn ghost small" hidden>Supprimer les cartes téléchargées</button>
       </section>
 
-      <p class="hint small mouse">Clic droit + glisser (ou Ctrl + glisser) pour tourner et incliner. Clic sur une piste pour ses infos.</p>
-      <p class="hint small touch">Deux doigts pour zoomer et tourner, deux doigts vers le haut ou le bas pour incliner. Touche une piste pour ses infos.</p>
-      <p class="hint small" id="dataInfo"></p>
+      <p class="hint foot mouse">Clic droit et glisser pour tourner et incliner la carte.</p>
+      <p class="hint foot touch">Deux doigts pour zoomer et tourner, deux doigts vers le haut ou le bas pour incliner.</p>
      </div>
 
      <div id="tab-route" hidden>
       <div class="route-fields">
         <div class="field">
           <span class="pin a">A</span>
-          <input id="rFrom" type="search" placeholder="Départ : piste, remontée…" autocomplete="off" />
-          <button class="icon-btn pick" data-pick="from" title="Choisir le départ sur la carte">⌖</button>
+          <input id="rFrom" type="search" placeholder="Départ" aria-label="Départ" autocomplete="off" />
+          <button class="icon-btn pick" data-pick="from" title="Choisir le départ sur la carte" aria-label="Choisir le départ sur la carte"><svg class="i" aria-hidden="true"><use href="#i-crosshair"/></svg></button>
         </div>
         <ul id="rFromResults" class="results" hidden></ul>
-        <button id="rSwap" class="swap" title="Inverser départ et arrivée">⇅</button>
         <div class="field">
           <span class="pin b">B</span>
-          <input id="rTo" type="search" placeholder="Arrivée : piste, remontée…" autocomplete="off" />
-          <button class="icon-btn pick" data-pick="to" title="Choisir l'arrivée sur la carte">⌖</button>
+          <input id="rTo" type="search" placeholder="Arrivée" aria-label="Arrivée" autocomplete="off" />
+          <button class="icon-btn pick" data-pick="to" title="Choisir l'arrivée sur la carte" aria-label="Choisir l'arrivée sur la carte"><svg class="i" aria-hidden="true"><use href="#i-crosshair"/></svg></button>
         </div>
         <ul id="rToResults" class="results" hidden></ul>
+        <button id="rSwap" class="swap" title="Inverser départ et arrivée" aria-label="Inverser départ et arrivée"><svg class="i" aria-hidden="true"><use href="#i-arrow-up-down"/></svg></button>
       </div>
-      <p class="hint" id="rHint">Tape un nom, clique sur ⌖ puis sur la carte, ou utilise « Partir d'ici / Y aller » dans la fiche d'une piste.</p>
+      <p class="hint" id="rHint">Tape le nom d'une piste ou d'une remontée, ou choisis un point sur la carte.</p>
 
       <section>
         <h2>Niveau</h2>
         <div class="seg" id="rLevel">
           <button data-level="all" class="on">Tous</button>
           <button data-level="nonoire">Sans noires</button>
-          <button data-level="vb">Vertes + bleues</button>
+          <button data-level="vb">Vertes et bleues</button>
           <button data-level="v">Vertes</button>
         </div>
-        <label class="chk top"><input type="checkbox" id="rNoDrag" /> Éviter les téléskis</label>
+        <label class="row-switch">Éviter les téléskis<input type="checkbox" role="switch" id="rNoDrag" /></label>
       </section>
 
       <div id="rOut"></div>
@@ -137,64 +102,91 @@
 
      <div id="tab-journee" hidden>
       <section>
-        <h2>Programme de la journée</h2>
+        <h2>Programme</h2>
         <ol class="plist" id="progList"></ol>
-        <div class="route-btns" id="progBtns" hidden>
-          <button id="progGo" class="primary">🧭 Tracer le programme</button>
-          <button id="progClear" class="ghost">Vider</button>
+        <div class="btns" id="progBtns" hidden>
+          <button id="progGo" class="btn primary"><svg class="i" aria-hidden="true"><use href="#i-route"/></svg>Tracer le programme</button>
+          <button id="progClear" class="btn ghost">Vider</button>
         </div>
       </section>
 
       <section>
-        <h2>Pistes favorites</h2>
+        <h2>Favoris</h2>
         <ul class="plist" id="favList"></ul>
       </section>
 
       <section>
         <h2>Point de rendez-vous</h2>
-        <button id="rdvPlace" class="ghost wide">📍 Placer le rendez-vous sur la carte</button>
+        <button id="rdvPlace" class="btn ghost full"><svg class="i" aria-hidden="true"><use href="#i-map-pin"/></svg><span>Placer sur la carte</span></button>
         <div id="rdvOut"></div>
       </section>
 
       <section>
         <h2>Ma trace GPX</h2>
-        <label class="drop">
+        <label class="btn ghost full" tabindex="0">
           <input type="file" id="gpxFile" accept=".gpx,application/gpx+xml,application/xml,text/xml,application/octet-stream" hidden />
-          <b>📂 Importer un fichier GPX</b>
-          <small>ou glisse-le n'importe où sur la carte</small>
+          <svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Importer un fichier GPX
         </label>
-        <p class="hint"><a href="#" id="gpxSample">Essayer avec une journée d'exemple</a> · Exporte ta trace depuis Strava, Garmin, Ski Tracks, Slopes…</p>
+        <p class="hint">Exporte ta trace depuis Strava, Garmin, Slopes… ou <a href="#" id="gpxSample">essaie avec un exemple</a>.</p>
         <div id="gpxOut"></div>
       </section>
      </div>
 
      <div id="tab-meteo" hidden>
+      <div id="wxBody"><p class="hint">Chargement des prévisions…</p></div>
       <section>
-        <h2>Prévisions 7 jours</h2>
-        <div id="wxBody"><p class="hint">Chargement des prévisions…</p></div>
-      </section>
-
-      <section>
-        <h2>Avalanches</h2>
-        <a class="btn-link block" href="https://meteofrance.com/meteo-montagne/beaufortain" target="_blank" rel="noopener">⚠ Bulletin d'avalanche (BERA) Beaufortain ↗</a>
-        <p class="hint">Bulletin officiel de Météo-France pour le massif du Beaufortain, publié chaque jour vers 16 h pendant la saison. À lire avant toute sortie hors piste.</p>
-      </section>
-
-      <section>
-        <h2>Soleil et ombre</h2>
-        <button id="sunOpen" class="ghost wide">☀️ Voir les versants au soleil</button>
-        <p class="hint">Choisis une date et une heure : le relief montre les versants éclairés. La fiche de chaque piste indique aussi ses heures de soleil.</p>
+        <button id="sunOpen" class="btn ghost full"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Voir les versants au soleil</button>
+        <a class="btn ghost full" href="https://meteofrance.com/meteo-montagne/beaufortain" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Bulletin d'avalanche du Beaufortain</a>
+        <p class="hint">Bulletin officiel (BERA) de Météo-France, publié chaque jour vers 16 h en saison. À lire avant toute sortie hors piste.</p>
       </section>
      </div>
     </div>
   </aside>
 
+  <div id="searchbox" class="search">
+    <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+    <input id="search" type="search" placeholder="Piste ou remontée" aria-label="Rechercher une piste ou une remontée" autocomplete="off" />
+    <ul id="results" class="results" hidden></ul>
+  </div>
+
+  <div id="tools">
+    <div class="tool-group">
+      <button id="layersBtn" title="Affichage de la carte" aria-label="Affichage de la carte" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg></button>
+      <button id="sunToggle" aria-pressed="false" title="Versants au soleil" aria-label="Versants au soleil"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg></button>
+    </div>
+    <div class="tool-group">
+      <button id="overview" title="Voir tout le domaine" aria-label="Voir tout le domaine"><svg class="i" aria-hidden="true"><use href="#i-mountain-snow"/></svg></button>
+      <button id="compassBtn" title="Remettre le nord en haut" aria-label="Remettre le nord en haut"><svg viewBox="0 0 24 24" class="needle" aria-hidden="true"><path d="M12 2.5 16 12H8z" fill="#f0283c"/><path d="M12 21.5 8 12h8z" fill="currentColor" opacity=".35"/></svg></button>
+    </div>
+    <div class="tool-group desk">
+      <button id="zoomIn" title="Zoomer" aria-label="Zoomer"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+      <button id="zoomOut" title="Dézoomer" aria-label="Dézoomer"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button>
+      <button id="fullBtn" title="Plein écran" aria-label="Plein écran"><svg class="i" aria-hidden="true"><use href="#i-maximize"/></svg></button>
+    </div>
+  </div>
+
+  <section id="layers" class="card" aria-label="Affichage de la carte" hidden>
+    <h2>Fond de carte</h2>
+    <div class="bases" id="basemap">
+      <button data-base="winter" class="on"><i class="b-winter"></i>Hiver</button>
+      <button data-base="ortho"><i class="b-ortho"></i>Photo</button>
+      <button data-base="planign"><i class="b-plan"></i>Plan IGN</button>
+      <button data-base="osm"><i class="b-osm"></i>OSM</button>
+    </div>
+    <label class="row-range"><span>Relief <output id="exagVal"></output></span><input id="exag" type="range" min="1" max="3" step="0.1" value="1.3" /></label>
+    <label class="row-switch">Pistes<input type="checkbox" role="switch" id="showPistes" checked /></label>
+    <label class="row-switch">Remontées<input type="checkbox" role="switch" id="showLifts" checked /></label>
+    <label class="row-switch">Noms<input type="checkbox" role="switch" id="showLabels" checked /></label>
+    <label class="row-switch">Webcams<input type="checkbox" role="switch" id="showCams" checked /></label>
+    <label class="row-switch sep">Mode sombre<input type="checkbox" role="switch" id="theme" /></label>
+    <p class="keys"><span><i class="k-lift"></i>Télésiège, télécabine</span><span><i class="k-drag"></i>Téléski, tapis</span></p>
+  </section>
+
   <article id="info" class="card" hidden>
-    <button id="infoClose" class="icon-btn" aria-label="Fermer">×</button>
+    <button id="infoClose" class="icon-btn" aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
     <div id="infoBody"></div>
   </article>
 
-  <button id="sunToggle" aria-pressed="false" title="Voir quels versants sont au soleil">☀️ Soleil</button>
   <section id="sunBar" class="card" aria-label="Simulation du soleil" hidden>
     <div id="sunDial"></div>
     <div class="sun-main">
@@ -202,37 +194,37 @@
         <output id="sunTimeVal" class="sun-clock"></output>
         <div class="sun-txt"><b id="sunDayTxt"></b><span id="sunInfo"></span></div>
         <div class="sun-date">
-          <button id="sunPrev" class="icon-btn" title="Jour précédent" aria-label="Jour précédent">‹</button>
+          <button id="sunPrev" class="icon-btn" title="Jour précédent" aria-label="Jour précédent"><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
           <input type="date" id="sunDate" aria-label="Date" />
-          <button id="sunNext" class="icon-btn" title="Jour suivant" aria-label="Jour suivant">›</button>
-          <button id="sunNow" class="ghost small">Maintenant</button>
+          <button id="sunNext" class="icon-btn" title="Jour suivant" aria-label="Jour suivant"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+          <button id="sunNow" class="btn ghost small">Maintenant</button>
         </div>
       </div>
       <div class="sun-line">
-        <button id="sunPlay" class="icon-btn" title="Faire défiler la journée" aria-label="Faire défiler la journée">▶</button>
+        <button id="sunPlay" title="Faire défiler la journée" aria-label="Faire défiler la journée"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
         <div class="sun-slide"><input type="range" id="sunTime" step="5" aria-label="Heure" /><div id="sunTicks"></div></div>
       </div>
       <div class="sun-foot">
-        <span class="sun-key"><i class="full"></i>plein soleil <i class="low"></i>rasant <i class="shade"></i>ombre</span>
+        <span class="sun-key"><i class="full"></i>Plein soleil<i class="low"></i>Rasant<i class="shade"></i>Ombre</span>
         <b id="sunStatus"></b>
-        <label class="chk"><input type="checkbox" id="sunPistes" /> Colorer les pistes</label>
+        <label class="row-switch">Colorer les pistes<input type="checkbox" role="switch" id="sunPistes" /></label>
       </div>
-      <p class="sun-tip">Clique sur un versant pour connaître ses heures de soleil.</p>
     </div>
-    <button id="sunClose" class="icon-btn" title="Fermer" aria-label="Fermer la simulation du soleil">×</button>
+    <button id="sunClose" class="icon-btn" title="Fermer" aria-label="Fermer la simulation du soleil"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   </section>
-  <button id="gpsBtn" aria-pressed="false" title="Ma position" aria-label="Ma position"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M3 11.2 20.6 3.4 12.8 21l-2-7.8z"/></svg></button>
+
+  <button id="gpsBtn" aria-pressed="false" title="Ma position" aria-label="Ma position"><svg class="i" aria-hidden="true"><use href="#i-navigation"/></svg></button>
   <div id="gpsChip" class="card" hidden>
     <div id="gpsTxt"></div>
-    <button id="gpsRoute" class="ghost small" hidden>🧭 Itinéraire d'ici</button>
-    <button id="gpsClose" class="icon-btn" aria-label="Fermer">×</button>
+    <button id="gpsRoute" class="btn primary small" hidden>Itinéraire d'ici</button>
+    <button id="gpsClose" class="icon-btn" aria-label="Fermer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   </div>
   <div id="pickBanner" hidden></div>
   <div id="dropZone">Dépose ton fichier GPX pour l'afficher</div>
   <div id="flyBar" class="card" hidden>
     <div class="fly-step" id="flyStep"></div>
-    <div class="fly-progress"><i id="flyProg"></i></div>
-    <button id="flyStop" class="icon-btn" title="Arrêter le survol">■</button>
+    <div class="progress"><i id="flyProg"></i></div>
+    <button id="flyStop" class="icon-btn" title="Arrêter le survol" aria-label="Arrêter le survol"><svg class="i" aria-hidden="true"><use href="#i-square"/></svg></button>
   </div>
   <div id="loading">Chargement du relief…</div>
 

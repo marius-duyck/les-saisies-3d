@@ -60,7 +60,7 @@ export function initOffline({ meta, ortho, dem }) {
     $('#offBtn').hidden = done;
     $('#offDel').hidden = m.length === urls.length;
     $('#offBtn').textContent = m.length < urls.length ? 'Reprendre le téléchargement' : 'Télécharger le domaine (≈ 40 Mo)';
-    if (done) status(`✓ Domaine prêt hors connexion${localStorage.getItem(KEY) ? ' (téléchargé le ' + new Date(localStorage.getItem(KEY)).toLocaleDateString('fr-FR') + ')' : ''}. Carte photo, relief, itinéraires, soleil et GPS marchent sans réseau.`, 'ok');
+    if (done) status(`Domaine prêt hors connexion${localStorage.getItem(KEY) ? ' (téléchargé le ' + new Date(localStorage.getItem(KEY)).toLocaleDateString('fr-FR') + ')' : ''}. Carte, relief, itinéraires, soleil et GPS marchent sans réseau.`, 'ok');
     else if (iOS && !standalone) status("Installe d'abord l'app sur l'écran d'accueil, puis ouvre-la de là pour lancer le téléchargement.");
     else status('À faire en Wi-Fi avant de partir : sur les pistes, le réseau passe mal.');
   }

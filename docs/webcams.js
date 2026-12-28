@@ -1,7 +1,7 @@
 /* Webcams officielles des Saisies : repères sur la carte et lecteur intégré */
-import { $, esc, fmtAlt } from './util.js';
+import { ico, $, esc, fmtAlt } from './util.js';
 
-const CAM_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M4 7h3l1.6-2h6.8L17 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm8 3.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6zm0 1.8a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg>`;
+const CAM_SVG = ico('video');
 
 export async function initWebcams({ map, flyToBounds }) {
   const { webcams } = await fetch('data/webcams.json').then((r) => r.json());
@@ -25,7 +25,7 @@ export async function initWebcams({ map, flyToBounds }) {
   // Liste dans le panneau
   const list = $('#camList');
   list.innerHTML = webcams
-    .map((c) => `<li data-cam="${c.id}"><span class="cam-dot">${CAM_SVG}</span><span>${esc(c.name)}</span><small>${fmtAlt(c.altitude)}</small></li>`)
+    .map((c) => `<li data-cam="${c.id}" tabindex="0"><span>${esc(c.name)}</span><small>${fmtAlt(c.altitude)}</small></li>`)
     .join('');
   $('#camCount').textContent = webcams.length;
   list.addEventListener('click', (e) => {
@@ -45,16 +45,14 @@ export async function initWebcams({ map, flyToBounds }) {
     const info = $('#info');
     info.classList.add('wide');
     $('#infoBody').innerHTML = `
-      <span class="badge" style="--c:#0b74de">${CAM_SVG} Webcam en direct</span>
-      <h3>${esc(cam.name)}</h3>
-      <p class="where">${esc(cam.place)} · ${fmtAlt(cam.altitude)}</p>
+      <header class="i-head"><span class="mark cam">${CAM_SVG}</span><div><h3>${esc(cam.name)}</h3><p class="where">${esc(cam.place)}</p></div></header>
       <div class="cam-frame">
         <div class="cam-loading">Chargement du direct…</div>
         <iframe src="${esc(cam.embed)}" title="Webcam ${esc(cam.name)}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
       </div>
       <div class="info-actions">
-        <a class="btn-link" href="${esc(cam.page)}" target="_blank" rel="noopener">Page officielle ↗</a>
-        <a class="btn-link" href="${esc(cam.embed)}" target="_blank" rel="noopener">Plein écran ↗</a>
+        <a class="btn ghost" href="${esc(cam.page)}" target="_blank" rel="noopener">Page officielle</a>
+        <a class="btn ghost" href="${esc(cam.embed)}" target="_blank" rel="noopener">Plein écran</a>
       </div>
       <p class="extra">Images : ${esc(cam.provider)} pour la station des Saisies. Si le direct ne s'affiche pas, ouvre la page officielle.</p>`;
     if (!navigator.onLine) $('#infoBody .cam-loading').textContent = 'Pas de réseau : le direct a besoin d\'internet.';

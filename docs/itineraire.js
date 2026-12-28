@@ -1,5 +1,5 @@
 /* Panneau « Itinéraire » : départ / arrivée, calcul, tracé 3D, étapes et survol */
-import { DIFF, $, fmtLen, fmtAlt, fmtDur, esc, hav, bboxOfCoords, makeSearch } from './util.js';
+import { DIFF, ico, $, fmtLen, fmtAlt, fmtDur, esc, hav, bboxOfCoords, makeSearch } from './util.js';
 import { buildGraph, shortestPath, nearestNode, groupEnds, LIFT_WAIT } from './routing.js';
 
 const LEVELS = {
@@ -8,9 +8,10 @@ const LEVELS = {
   vb: new Set(['verte', 'bleue']),
   v: new Set(['verte']),
 };
+const FLY = `${ico('play')}Survoler en 3D`;
 const LEVEL_TEXT = { all: '', nonoire: 'sans pistes noires', vb: 'uniquement sur des vertes et des bleues', v: 'uniquement sur des vertes' };
-const ROUTE_GLOW = '#8b5cf6';
-const LIFT_COLOR = '#2b2b2b';
+const ROUTE_GLOW = '#14171b';
+const LIFT_COLOR = '#5b6470';
 
 export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds, clearSelection }) {
   const G = buildGraph(pistes, lifts);
@@ -29,7 +30,7 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
     const before = 'piste-labels';
     const W = (a, b, c) => ['interpolate', ['exponential', 1.6], ['zoom'], 11, a, 14, b, 17, c];
     map.addLayer({ id: 'route-glow', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' },
-      paint: { 'line-color': ROUTE_GLOW, 'line-width': W(14, 24, 44), 'line-opacity': 0.75, 'line-blur': 3 } }, before);
+      paint: { 'line-color': ROUTE_GLOW, 'line-width': W(9, 15, 26) } }, before);
     map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: { 'line-color': '#ffffff', 'line-width': W(6, 10, 18) } }, before);
     map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-join': 'round', 'line-cap': 'round' },
@@ -238,7 +239,7 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
       path.push(...doing);
       cur = end;
     }
-    const note = `📋 Programme de la journée : ${state.program.length} étape${state.program.length > 1 ? 's' : ''}, liaisons comprises.`;
+    const note = `Programme de la journée : ${state.program.length} étape${state.program.length > 1 ? 's' : ''}, liaisons comprises.`;
     render({ path, warn, note }, fly);
   }
 
@@ -301,18 +302,18 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
     const dzTxt = dz >= 0 ? `↑ +${dz} m` : `↓ ${-dz} m`;
     let icon, title;
     if (s.kind === 'lift') {
-      icon = '<span class="sicon lift">🚡</span>';
+      icon = `<span class="sicon lift">${ico('cable-car')}</span>`;
       title = `Prendre le ${esc(s.lift.liftLabel.toLowerCase())} <b>${esc(s.lift.name || 'sans nom')}</b>`;
     } else if (s.kind === 'piste') {
       const d = DIFF[s.diff] || DIFF.inconnue;
-      icon = `<span class="sicon" style="--c:${d.color}">⛷</span>`;
+      icon = `<span class="sicon" style="--c:${d.css}">${ico('arrow-down-right')}</span>`;
       title = `Descendre la ${d.label.toLowerCase()} <b>${esc(s.name)}</b>`;
     } else if (s.kind === 'liaison') {
       const d = DIFF[s.diff] || DIFF.inconnue;
-      icon = `<span class="sicon" style="--c:${d.color}">↘</span>`;
-      title = `Suivre la liaison <span style="color:${d.color}">${d.label.toLowerCase()}</span>`;
+      icon = `<span class="sicon thin" style="--c:${d.css}">${ico('arrow-down-right')}</span>`;
+      title = `Suivre la liaison ${d.label.toLowerCase()}`;
     } else {
-      icon = '<span class="sicon walk">🚶</span>';
+      icon = `<span class="sicon walk">${ico('footprints')}</span>`;
       title = 'Rejoindre à pied / en poussant';
     }
     return `<li data-step="${i}">${icon}<div><div class="stitle">${title}</div>
@@ -374,17 +375,17 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
         <div class="stats">
           <div class="stat"><b>${fmtLen(dist)}</b><span>Distance</span></div>
           <div class="stat"><b>${nLifts}</b><span>Remontée${nLifts > 1 ? 's' : ''}</span></div>
-          <div class="stat"><b>↑ ${fmtAlt(up)}</b><span>en remontée</span></div>
-          <div class="stat"><b>↓ ${fmtAlt(down)}</b><span>à ski</span></div>
+          <div class="stat"><b>${fmtAlt(up)}</b><span>Montée</span></div>
+          <div class="stat"><b>${fmtAlt(down)}</b><span>Descente à ski</span></div>
         </div>
       </div>
       ${res.note ? `<p class="route-msg">${esc(res.note)}</p>` : ''}
       ${res.warn.map((w) => `<p class="route-msg warn">${esc(w)}</p>`).join('')}
-      <div class="route-btns">
-        <button id="rFly" class="primary" ${steps.length ? '' : 'disabled'}>▶ Survol 3D</button>
-        <button id="rClear" class="ghost">Effacer</button>
+      <div class="btns">
+        <button id="rFly" class="btn primary" ${steps.length ? '' : 'disabled'}>${FLY}</button>
+        <button id="rClear" class="btn ghost">Effacer</button>
       </div>
-      <h2 class="steps-h">Étapes · ${nPistes} piste${nPistes > 1 ? 's' : ''}, ${nLifts} remontée${nLifts > 1 ? 's' : ''}</h2>
+      <h2 class="steps-h">Étapes</h2>
       <ol class="steps">
         <li class="endpoint"><span class="pin a">A</span><div><div class="stitle">${esc(inputs.from.value)}</div><div class="smeta">${fmtAlt(steps[0]?.zStart ?? anchorOf('from', state.from)[2])}</div></div></li>
         ${steps.map(stepHtml).join('')}
@@ -456,7 +457,7 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
     const smoothZ = (d) => (at(d - 60)[2] + at(d)[2] + at(d + 60)[2]) / 3;
 
     flying = true;
-    $('#rFly').textContent = '■ Arrêter le survol';
+    $('#rFly').innerHTML = `${ico('square')}Arrêter le survol`;
     $('#flyBar').hidden = false;
     $('#info').hidden = true;
     const p0 = at(0);
@@ -499,7 +500,7 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
     $('#flyBar').hidden = true;
     document.querySelectorAll('.steps li.now').forEach((x) => x.classList.remove('now'));
     const b = $('#rFly');
-    if (b) b.textContent = '▶ Survol 3D';
+    if (b) b.innerHTML = FLY;
   }
   $('#flyStop').onclick = stopFlyover;
   // l'utilisateur reprend la main : on arrête le survol

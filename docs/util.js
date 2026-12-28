@@ -1,12 +1,15 @@
 /* Outils partagés */
+// color : carte ; css : interface (s'adapte au mode sombre)
 export const DIFF = {
-  verte: { label: 'Verte', color: '#1fa34a' },
-  bleue: { label: 'Bleue', color: '#1e6fe0' },
-  rouge: { label: 'Rouge', color: '#e02424' },
-  noire: { label: 'Noire', color: '#111111' },
-  freeride: { label: 'Itinéraire / freeride', color: '#f08c00' },
-  inconnue: { label: 'Non classée', color: '#7a7a7a' },
+  verte: { label: 'Verte', color: '#0fa14b', css: 'var(--verte)' },
+  bleue: { label: 'Bleue', color: '#1666f0', css: 'var(--bleue)' },
+  rouge: { label: 'Rouge', color: '#ec2338', css: 'var(--rouge)' },
+  noire: { label: 'Noire', color: '#14171b', css: 'var(--noire)', line: 'var(--ink)' },
+  freeride: { label: 'Freeride', color: '#ff7a00', css: 'var(--freeride)' },
+  inconnue: { label: 'Non classée', color: '#7b8490', css: 'var(--muted)' },
 };
+/** Icône du jeu dessiné dans index.html */
+export const ico = (name, cls = '') => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 export const DRAG_TYPES = ['platter', 't-bar', 'j-bar', 'drag_lift', 'rope_tow', 'magic_carpet'];
 
 export const $ = (s) => document.querySelector(s);
@@ -70,7 +73,7 @@ export function makeSearch(input, list, index, onPick) {
       ? shown
           .map((it, i) =>
             it.kind === 'piste'
-              ? `<li data-i="${i}" class="${i === active ? 'active' : ''}"><span class="dot" style="--c:${DIFF[it.diff]?.color}"></span>${esc(it.name)}<small>${esc(it.where)}</small></li>`
+              ? `<li data-i="${i}" class="${i === active ? 'active' : ''}"><span class="dot" style="--c:${DIFF[it.diff]?.css}"></span>${esc(it.name)}<small>${esc(it.where)}</small></li>`
               : `<li data-i="${i}" class="${i === active ? 'active' : ''}"><span class="dot lift"></span>${esc(it.label)} ${esc(it.name)}<small>${esc(it.where)}</small></li>`
           )
           .join('')

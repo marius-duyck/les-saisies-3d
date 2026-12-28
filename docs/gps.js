@@ -94,7 +94,7 @@ export function initGps({ map, pistes, lifts, route, showTab, isPhone }) {
     const near = n.d < Math.max(35, Math.min(coords.accuracy || 0, 80));
     const what = p.kind === 'remontee'
       ? `<b>${esc(`${p.liftLabel} ${p.name}`)}</b>`
-      : `<span class="dot" style="--c:${(DIFF[p.difficulty] || DIFF.inconnue).color}"></span><b>${esc(p.name || 'Liaison sans nom')}</b>`;
+      : `<span class="dot" style="--c:${(DIFF[p.difficulty] || DIFF.inconnue).css}"></span><b>${esc(p.name || 'Liaison sans nom')}</b>`;
     const extra = [];
     if (!p.name && n.named) extra.push('près de ' + esc(n.named.name));
     if (!near) extra.push('à ' + fmtLen(n.d));

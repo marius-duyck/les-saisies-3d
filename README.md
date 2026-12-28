@@ -6,16 +6,16 @@ Carte 3D du domaine skiable de l'Espace Diamant (Les Saisies, Bisanne 1500, Haut
 
 ## Fonctionnalités
 
-- **Carte** : relief 3D réglable, fonds IGN / OSM, pistes par couleur, remontées, fiche au clic, recherche, légende.
+- **Carte** : relief 3D réglable, fond hiver ou photo, pistes par couleur, remontées, fiche au clic, recherche, webcams.
 - **Itinéraire** : départ et arrivée (recherche, clic sur la carte ou « Partir d'ici / Y aller » dans une fiche), filtre de niveau, option sans téléski, étapes détaillées, temps estimé et survol 3D.
 
 - **Webcams** : les 10 webcams officielles de lessaisies.com placées sur la carte ; au clic, le direct s'affiche avec le lecteur officiel (Trinum / Skaping) et un lien vers la page officielle.
 
-- **Soleil** : bouton « ☀️ Soleil » sur la carte. Pour une date et une heure, le relief montre les versants éclairés (doré = plein soleil, orangé = rasant, bleu = ombre), avec lecture de la journée, boussole du soleil et part des pistes au soleil. Un clic sur un versant donne son orientation et ses heures de soleil. Les montagnes sont prises en compte jusqu'à environ 35 km ; pas les arbres, les bâtiments ni les nuages.
+- **Soleil** : bouton soleil sur la carte. Pour une date et une heure, le relief montre les versants éclairés (doré = plein soleil, orangé = rasant, bleu = ombre), avec lecture de la journée, boussole du soleil et part des pistes au soleil. Un clic sur un versant donne son orientation et ses heures de soleil. Les montagnes sont prises en compte jusqu'à environ 35 km ; pas les arbres, les bâtiments ni les nuages.
 - **Météo** : prévisions 7 jours au sommet (Mont Bisanne, 2 000 m) et en bas (Hauteluce, 1 150 m) : températures, vent, neige fraîche, isotherme 0 °C ; lien vers le bulletin d'avalanche (BERA) du Beaufortain.
 
 - **Ma journée** : programme de la journée (pistes et remontées dans l'ordre, tracé avec les liaisons), pistes favorites, point de rendez-vous partageable (message avec lien OpenStreetMap), import d'une trace GPX (descentes, remontées reconnues, vitesse max, dénivelés). Une journée d'exemple est fournie.
-- **Mode sombre** : bouton ☾ en haut du panneau.
+- **Affichage** : fonds Hiver, Photo, Plan IGN ou OSM, relief, éléments affichés et mode sombre, avec le bouton des calques sur la carte.
 
 Favoris, programme et rendez-vous sont gardés dans le navigateur.
 
@@ -25,7 +25,7 @@ Favoris, programme et rendez-vous sont gardés dans le navigateur.
 
 1. Ouvrir https://marius-duyck.github.io/les-saisies-3d/ dans Safari (iPhone) ou Chrome (Android).
 2. L'ajouter à l'écran d'accueil, puis l'ouvrir depuis son icône.
-3. En Wi-Fi, onglet **Carte**, tout en bas : **Télécharger le domaine**.
+3. En Wi-Fi, onglet **Domaine**, tout en bas : **Télécharger le domaine**.
 
 Sans réseau, tout marche sauf le Plan IGN, OpenStreetMap, les webcams et les nouvelles prévisions météo.
 
@@ -64,6 +64,8 @@ puis commit et push. Les téléphones prennent la nouvelle version à l'ouvertur
 - Fond de carte : orthophotos et Plan IGN via la Géoplateforme (data.geopf.fr), © IGN ; ou OpenStreetMap
 - Météo : [Open-Meteo](https://open-meteo.com) (CC BY 4.0) ; avalanches : Météo-France
 - Relief : Mapzen Terrain Tiles (AWS Open Data, format Terrarium)
+- Fond « Hiver » : photos aériennes IGN recolorées par l'app (ce n'est pas l'enneigement réel)
+- Police Archivo (OFL) et icônes Lucide (ISC), licences dans `docs/vendor/`
 - Moteur 3D : MapLibre GL JS (licence BSD, inclus dans `docs/vendor/`)
 
 Aucune clé API n'est nécessaire. Si une source en demandait une plus tard, elle irait dans un fichier `.env` (ignoré par git).

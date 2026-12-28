@@ -1,5 +1,5 @@
 /* Import d'une trace GPX : tracé 3D, descentes, remontées détectées, statistiques */
-import { $, esc, fmtLen, fmtAlt, fmtDur, hav, bboxOfCoords, DIFF } from './util.js';
+import { ico, $, esc, fmtLen, fmtAlt, fmtDur, hav, bboxOfCoords, DIFF } from './util.js';
 
 const LIFT_NEAR = 40; // m : distance max à un câble pour considérer qu'on est dessus
 const MIN_RUN_DROP = 40; // m : dénivelé minimal pour compter une descente
@@ -306,7 +306,7 @@ export function initGpx({ map, pistes, lifts, flyToBounds }) {
       const p = pts[A.total.vmaxAt];
       const el = document.createElement('div');
       el.className = 'vmax-pin';
-      el.textContent = `⚡ ${Math.round(A.total.vmax)} km/h`;
+      el.textContent = `${Math.round(A.total.vmax)} km/h max`;
       vmaxMarker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lon, p.lat]).addTo(map);
     }
   }
@@ -346,8 +346,8 @@ export function initGpx({ map, pistes, lifts, flyToBounds }) {
         ${stat(A.rides.length, 'Remontées')}
         ${stat(A.timed ? Math.round(T.vmax) + ' km/h' : '–', 'Vitesse max')}
         ${stat(fmtLen(T.skiDist), 'À ski')}
-        ${stat('↓ ' + fmtAlt(T.down), 'Dénivelé descendu')}
-        ${stat('↑ ' + fmtAlt(T.up), 'Dénivelé monté')}
+        ${stat(fmtAlt(T.down), 'Descente')}
+        ${stat(fmtAlt(T.up), 'Montée')}
         ${stat(fmtLen(T.dist), 'Distance totale')}
         ${stat(T.duration ? fmtDur(T.duration) : '–', 'Durée')}
       </div>
@@ -359,17 +359,17 @@ export function initGpx({ map, pistes, lifts, flyToBounds }) {
           .map((ev) => {
             if (ev.type === 'lift') {
               const r = ev.r;
-              return `<li data-s="${ev.s}" data-e="${ev.e}"><span class="sicon lift">🚡</span><div><div class="stitle">${esc(r.known ? `${r.label} ${r.name}` : r.label)}</div><div class="smeta">${A.timed ? time(A.pts[ev.s].t) + ' · ' : ''}↑ ${Math.round(A.zs[ev.e] - A.zs[ev.s])} m</div></div></li>`;
+              return `<li data-s="${ev.s}" data-e="${ev.e}"><span class="sicon lift">${ico('cable-car')}</span><div><div class="stitle">${esc(r.known ? `${r.label} ${r.name}` : r.label)}</div><div class="smeta">${A.timed ? time(A.pts[ev.s].t) + ' · ' : ''}↑ ${Math.round(A.zs[ev.e] - A.zs[ev.s])} m</div></div></li>`;
             }
             const r = ev.r;
             const vmax = A.timed ? Math.max(...A.speeds.slice(ev.s, ev.e + 1)) : 0;
-            const names = r.pistes.map((p) => `<span style="color:${DIFF[p.difficulty]?.color || 'inherit'}">${esc(p.name)}</span>`).join(', ');
-            return `<li data-s="${ev.s}" data-e="${ev.e}"><span class="sicon" style="--c:#0b74de">${ev.i + 1}</span><div><div class="stitle">Descente ${ev.i + 1}${names ? ' · ' + names : ''}</div>
+            const names = r.pistes.map((p) => `<span class="nm" style="--c:${DIFF[p.difficulty]?.css}">${esc(p.name)}</span>`).join(' ');
+            return `<li data-s="${ev.s}" data-e="${ev.e}"><span class="sicon num">${ev.i + 1}</span><div><div class="stitle">${names || 'Descente ' + (ev.i + 1)}</div>
               <div class="smeta">${A.timed ? time(A.pts[ev.s].t) + ' · ' : ''}↓ ${Math.round(r.drop)} m · ${fmtLen(r.dist)}${r.time ? ' · ' + fmtDur(r.time) : ''}${vmax ? ' · max ' + Math.round(vmax) + ' km/h' : ''}</div></div></li>`;
           })
           .join('')}
       </ol>
-      <div class="route-btns"><button id="gpxFit" class="ghost">Recentrer</button><button id="gpxClear" class="ghost">Retirer la trace</button></div>
+      <div class="btns"><button id="gpxFit" class="btn ghost">Recentrer</button><button id="gpxClear" class="btn ghost">Retirer la trace</button></div>
       ${A.timed ? '' : '<p class="hint">Ce fichier ne contient pas d\'horaires : vitesses et durées indisponibles.</p>'}`;
     $('#gpxClear').onclick = clear;
     $('#gpxFit').onclick = () => fit();

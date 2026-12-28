@@ -1,5 +1,5 @@
 /* Onglet « Ma journée » : favoris, programme et point de rendez-vous */
-import { $, esc, fmtAlt, hav, DIFF } from './util.js';
+import { ico, $, esc, fmtAlt, hav, DIFF } from './util.js';
 
 const store = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
@@ -18,7 +18,7 @@ export function initJournee({ map, pistes, lifts, groups, select, route, showTab
       const p = groups.get(it.id)?.[0]?.properties;
       if (!p) return null;
       const d = DIFF[p.difficulty] || DIFF.inconnue;
-      return { label: p.name || 'Liaison sans nom', sub: `Piste ${d.label.toLowerCase()}`, dot: `<span class="dot" style="--c:${d.color}"></span>` };
+      return { label: p.name || 'Liaison sans nom', sub: `Piste ${d.label.toLowerCase()}`, dot: `<span class="dot" style="--c:${d.css}"></span>` };
     }
     const p = liftById.get(it.id);
     if (!p) return null;
@@ -38,9 +38,9 @@ export function initJournee({ map, pistes, lifts, groups, select, route, showTab
     $('#favList').innerHTML = items.length
       ? items
           .map(({ f, i }) => `<li data-k="${keyOf(f)}">${i.dot}<span class="grow"><b>${esc(i.label)}</b><small>${esc(i.sub)}</small></span>
-            <button class="mini" data-act="prog" title="Ajouter au programme">＋</button><button class="mini" data-act="unfav" title="Retirer des favoris">★</button></li>`)
+            <button class="mini" data-act="prog" title="Ajouter au programme">${ico('plus')}</button><button class="mini" data-act="unfav" title="Retirer des favoris">${ico('star')}</button></li>`)
           .join('')
-      : '<li class="empty-hint">Aucun favori. Ouvre la fiche d\'une piste et clique sur ☆.</li>';
+      : '<li class="empty-hint">Aucun favori pour l\'instant. Ajoute une piste avec l\'étoile de sa fiche.</li>';
   }
   $('#favList').addEventListener('click', (e) => {
     const li = e.target.closest('li[data-k]');
@@ -64,9 +64,9 @@ export function initJournee({ map, pistes, lifts, groups, select, route, showTab
     $('#progList').innerHTML = items.length
       ? items
           .map(({ idx, i }) => `<li data-i="${idx}"><span class="num">${idx + 1}</span>${i.dot}<span class="grow"><b>${esc(i.label)}</b><small>${esc(i.sub)}</small></span>
-            <button class="mini" data-act="up" title="Monter" ${idx === 0 ? 'disabled' : ''}>↑</button><button class="mini" data-act="down" title="Descendre" ${idx === prog.length - 1 ? 'disabled' : ''}>↓</button><button class="mini" data-act="del" title="Retirer">×</button></li>`)
+            <button class="mini" data-act="up" title="Monter" ${idx === 0 ? 'disabled' : ''}>${ico('arrow-up')}</button><button class="mini" data-act="down" title="Descendre" ${idx === prog.length - 1 ? 'disabled' : ''}>${ico('arrow-down')}</button><button class="mini" data-act="del" title="Retirer">${ico('x')}</button></li>`)
           .join('')
-      : '<li class="empty-hint">Ajoute des pistes et des remontées dans l\'ordre où tu veux les faire (bouton « ＋ Programme » dans leur fiche).</li>';
+      : '<li class="empty-hint">Ouvre une piste ou une remontée et ajoute-la ici, dans l\'ordre de ta journée.</li>';
     $('#progBtns').hidden = prog.length === 0;
     $('#progGo').disabled = prog.length < 1;
   }
@@ -97,7 +97,7 @@ export function initJournee({ map, pistes, lifts, groups, select, route, showTab
     const b = document.querySelector('#info [data-fav]');
     if (!b) return;
     const on = isFav({ kind: b.dataset.kind, id: b.dataset.id });
-    b.textContent = on ? '★ Favori' : '☆ Favori';
+    b.title = on ? 'Retirer des favoris' : 'Ajouter aux favoris';
     b.classList.toggle('on', on);
   }
   $('#info').addEventListener('click', (e) => {
@@ -107,8 +107,8 @@ export function initJournee({ map, pistes, lifts, groups, select, route, showTab
     if (b.dataset.fav != null) toggleFav(it);
     else {
       addProg(it);
-      b.textContent = '✓ Ajouté';
-      setTimeout(() => (b.textContent = '＋ Programme'), 1200);
+      b.innerHTML = ico('check');
+      setTimeout(() => (b.innerHTML = ico('list-plus')), 1200);
     }
   });
   new MutationObserver(refreshInfoButtons).observe($('#infoBody'), { childList: true });
@@ -200,22 +200,22 @@ export function initJournee({ map, pistes, lifts, groups, select, route, showTab
     if (!rdv) {
       marker.remove();
       out.innerHTML = '';
-      $('#rdvPlace').textContent = '📍 Placer le rendez-vous sur la carte';
+      $('#rdvPlace span').textContent = 'Placer sur la carte';
       return;
     }
     marker.setLngLat([rdv.lng, rdv.lat]).addTo(map);
-    $('#rdvPlace').textContent = '📍 Déplacer le rendez-vous';
+    $('#rdvPlace span').textContent = 'Déplacer sur la carte';
     const lm = landmark(rdv.lng, rdv.lat);
     const ex = Number($('#exag').value) || 1;
     const z = lm?.z ?? (map.queryTerrainElevation([rdv.lng, rdv.lat]) ?? 0) / ex;
     out.innerHTML = `
       <p class="rdv-where">${lm ? esc(lm.txt.charAt(0).toUpperCase() + lm.txt.slice(1)) : 'Point sur la carte'} · ${fmtAlt(z)}</p>
       <div class="sun-row"><input type="time" id="rdvH" value="${esc(rdv.h)}" /><input type="text" id="rdvM" placeholder="Message (ex. terrasse du restaurant)" value="${esc(rdv.m)}" /></div>
-      <div class="route-btns">
-        <button id="rdvCopy" class="primary">Copier le message</button>
-        ${navigator.share ? '<button id="rdvShare" class="ghost">Partager…</button>' : ''}
+      <div class="btns">
+        <button id="rdvCopy" class="btn primary">Copier le message</button>
+        ${navigator.share ? `<button id="rdvShare" class="btn ghost">${ico('share-2')}Partager</button>` : ''}
       </div>
-      <div class="route-btns"><button id="rdvLink" class="ghost grow">Copier le lien de l'app</button><button id="rdvDel" class="ghost">Supprimer</button></div>
+      <div class="btns"><button id="rdvLink" class="btn ghost">Copier le lien</button><button id="rdvDel" class="btn ghost">Supprimer</button></div>
       <p class="hint" id="rdvMsg">Le message contient un lien OpenStreetMap qui s'ouvre sur n'importe quel téléphone. Tu peux aussi faire glisser le repère.</p>`;
     $('#rdvH').onchange = (e) => setRdv({ ...rdv, h: e.target.value });
     $('#rdvM').onchange = (e) => setRdv({ ...rdv, m: e.target.value });
@@ -226,11 +226,11 @@ export function initJournee({ map, pistes, lifts, groups, select, route, showTab
     $('#rdvCopy').onclick = async () => {
       rdv.h = $('#rdvH').value; rdv.m = $('#rdvM').value; store.set('rdv', rdv);
       await navigator.clipboard.writeText(shareText());
-      copied('✓ Message copié : colle-le dans WhatsApp, SMS…');
+      copied('Message copié : colle-le dans WhatsApp ou un SMS.');
     };
     $('#rdvLink').onclick = async () => {
       await navigator.clipboard.writeText(appLink());
-      copied(online ? '✓ Lien copié : il ouvre la carte 3D sur ce point' : "✓ Lien copié (il s'ouvre dans l'app chez un ami qui l'a aussi lancée)");
+      copied(online ? 'Lien copié : il ouvre la carte 3D sur ce point.' : "Lien copié (il s'ouvre dans l'app chez un ami qui l'a aussi lancée)");
     };
     $('#rdvShare')?.addEventListener('click', () => navigator.share({ title: 'Rendez-vous aux Saisies', text: shareText() }).catch(() => {}));
     $('#rdvDel').onclick = () => setRdv(null);

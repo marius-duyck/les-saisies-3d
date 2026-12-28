@@ -1,5 +1,5 @@
 /* Mode Soleil : quel versant est éclairé, à quelle date et à quelle heure */
-import { $ } from './util.js';
+import { ico, $ } from './util.js';
 
 const TERRARIUM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 const LAT = 45.77, LON = 6.55;
@@ -157,7 +157,7 @@ export function initSun({ map, pistes, meta }) {
     $('#sunDial').innerHTML = `<svg viewBox="0 0 100 100" role="img" aria-label="Soleil au ${compass(p.az)}">
       <circle class="ring" cx="50" cy="50" r="34"/>${letters}
       <path class="arc" d="M${path.join('L')}"/>
-      ${p.alt > 0 ? `<line class="ray" x1="${x}" y1="${y}" x2="50" y2="50"/><circle class="sun" cx="${x}" cy="${y}" r="7"/>` : ''}
+      ${p.alt > 0 ? `<line class="ray" x1="${x}" y1="${y}" x2="50" y2="50"/><circle class="sun" cx="${x}" cy="${y}" r="8"/>` : ''}
       <circle class="me" cx="50" cy="50" r="2.5"/></svg>`;
   }
   map.on('rotate', drawDial);
@@ -286,12 +286,12 @@ export function initSun({ map, pistes, meta }) {
 
   function stopPlay() {
     playing = false;
-    $('#sunPlay').textContent = '▶';
+    $('#sunPlay').innerHTML = ico('play');
     $('#sunPlay').title = 'Faire défiler la journée';
   }
   async function play() {
     playing = true;
-    $('#sunPlay').textContent = '❚❚';
+    $('#sunPlay').innerHTML = ico('pause');
     $('#sunPlay').title = 'Pause';
     if (+timeEl.value >= +timeEl.max) timeEl.value = timeEl.min;
     while (playing && enabled) {
@@ -385,7 +385,7 @@ export function initSun({ map, pistes, meta }) {
     if (!container || !ids.length) return;
     card = { el: container, ids };
     const { day } = current();
-    if (!container.firstChild) container.innerHTML = '<div class="sunbar-title">Ensoleillement <small>calcul…</small></div>';
+    if (!container.firstChild) container.innerHTML = '<div class="sunbar-title">Soleil <small>calcul…</small></div>';
     try {
       await start();
       const times = daySteps(day, 15);
@@ -393,7 +393,7 @@ export function initSun({ map, pistes, meta }) {
       if (!container.isConnected || current().day !== day) return;
       const rs = ranges(times, vals.map((v) => v >= 0.5), 15);
       const d = new Date(day + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
-      container.innerHTML = `<div class="sunbar-title">Ensoleillement le ${d} <small>${rs.length ? 'au soleil ' + rangesText(rs) : "surtout à l'ombre"}</small></div>
+      container.innerHTML = `<div class="sunbar-title">Soleil le ${d} <small>${rs.length ? rangesText(rs) : "surtout à l'ombre"}</small></div>
         ${bar(times, vals, (v) => Math.round(v * 100) + ' % au soleil')}`;
       markBars();
     } catch {

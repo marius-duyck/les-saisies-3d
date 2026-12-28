@@ -1,7 +1,7 @@
 /* Les Saisies 3D — carte du domaine Espace Diamant (MapLibre GL JS) */
 const maplibregl = window.maplibregl;
 
-import { DIFF, DRAG_TYPES, $, norm, fmtLen, fmtAlt, esc, hav, lineCoords, bboxOf, liftSeconds, makeSearch } from './util.js';
+import { DIFF, DRAG_TYPES, ico, $, norm, fmtLen, fmtAlt, esc, hav, lineCoords, bboxOf, liftSeconds, makeSearch } from './util.js';
 import { initItineraire } from './itineraire.js';
 import { initWebcams } from './webcams.js';
 import { initMeteo } from './meteo.js';
@@ -10,6 +10,7 @@ import { initGpx } from './gpx.js';
 import { initJournee } from './journee.js';
 import { initGps } from './gps.js';
 import { initOffline } from './offline.js';
+import { initWinter, winterSupported } from './winter.js';
 
 let cams = null;
 let route = null;
@@ -55,11 +56,14 @@ for (const f of pistes.features) {
 const DOMAIN_BOUNDS = [[meta.bbox[0], meta.bbox[1]], [meta.bbox[2], meta.bbox[3]]];
 const OVERVIEW = { bearing: 20, pitch: 58 };
 
+initWinter(() => $('[data-base=ortho]').click());
+const startBase = winterSupported ? 'winter' : 'ortho';
 const style = {
   version: 8,
   glyphs: 'vendor/fonts/{fontstack}/{range}.pbf',
   sources: {
     ortho: { type: 'raster', tiles: [IGN('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg')], tileSize: 256, maxzoom: 19, attribution: ATTR.ign },
+    winter: { type: 'raster', tiles: [IGN('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg').replace('https://', 'winter://')], tileSize: 256, maxzoom: 19, attribution: ATTR.ign },
     planign: { type: 'raster', tiles: [IGN('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png')], tileSize: 256, maxzoom: 18, attribution: ATTR.ign },
     osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19, attribution: ATTR.osm },
     terrain: { type: 'raster-dem', tiles: [TERRARIUM], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: ATTR.dem },
@@ -86,35 +90,47 @@ const W = (a, b, c) => ['interpolate', ['exponential', 1.6], ['zoom'], 11, a, 14
 const isLine = ['!', ['get', 'area']];
 const isDrag = ['in', ['get', 'liftType'], ['literal', DRAG_TYPES]];
 
+// ombrage : bleuté sur la neige, neutre sur les autres fonds
+function hillshade(base) {
+  const snow = base === 'winter';
+  return {
+    'hillshade-exaggeration': snow ? 0.32 : base === 'ortho' ? 0.25 : 0.45,
+    'hillshade-shadow-color': snow ? '#5b7fb5' : '#28394a',
+    'hillshade-highlight-color': '#ffffff',
+    'hillshade-accent-color': snow ? '#8fb0dc' : '#28394a',
+  };
+}
+
 style.layers = [
-  { id: 'base-ortho', type: 'raster', source: 'ortho', paint: { 'raster-saturation': -0.1, 'raster-contrast': 0.05 } },
+  { id: 'base-winter', type: 'raster', source: 'winter', layout: { visibility: startBase === 'winter' ? 'visible' : 'none' }, paint: { 'raster-fade-duration': 150 } },
+  { id: 'base-ortho', type: 'raster', source: 'ortho', layout: { visibility: startBase === 'ortho' ? 'visible' : 'none' }, paint: { 'raster-saturation': -0.1, 'raster-contrast': 0.05 } },
   { id: 'base-planign', type: 'raster', source: 'planign', layout: { visibility: 'none' } },
   { id: 'base-osm', type: 'raster', source: 'osm', layout: { visibility: 'none' } },
   {
     id: 'hillshade', type: 'hillshade', source: 'shade',
-    paint: { 'hillshade-exaggeration': 0.25, 'hillshade-shadow-color': '#28394a', 'hillshade-highlight-color': '#ffffff', 'hillshade-accent-color': '#28394a' },
+    paint: hillshade(startBase),
   },
   { id: 'piste-area', type: 'fill', source: 'pistes', filter: ['get', 'area'], paint: { 'fill-color': diffColor, 'fill-opacity': 0.25 } },
   {
     id: 'piste-casing', type: 'line', source: 'pistes', filter: isLine,
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#ffffff', 'line-opacity': 0.85, 'line-width': W(2.6, 5.5, 12) },
+    paint: { 'line-color': '#ffffff', 'line-opacity': 1, 'line-width': W(3.6, 6.8, 13) },
   },
   {
     id: 'piste-line', type: 'line', source: 'pistes', filter: ['all', isLine, ['!=', ['get', 'difficulty'], 'freeride']],
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': diffColor, 'line-width': W(1.4, 3.2, 8) },
+    paint: { 'line-color': diffColor, 'line-width': W(2.2, 4.4, 9) },
   },
   {
     id: 'piste-freeride', type: 'line', source: 'pistes', filter: ['all', isLine, ['==', ['get', 'difficulty'], 'freeride']],
-    paint: { 'line-color': DIFF.freeride.color, 'line-width': W(1.4, 3, 7), 'line-dasharray': [2, 1.2] },
+    paint: { 'line-color': DIFF.freeride.color, 'line-width': W(1.8, 3.6, 8), 'line-dasharray': [1.6, 1] },
   },
   {
     // couleur selon l'ensoleillement (simulation du soleil)
     id: 'piste-sun', type: 'line', source: 'pistes', filter: isLine, layout: { visibility: 'none', 'line-join': 'round', 'line-cap': 'round' },
     paint: {
-      'line-color': ['interpolate', ['linear'], ['coalesce', ['feature-state', 'sun'], 0.5], 0, '#3730a3', 0.5, '#a78bfa', 1, '#ffc400'],
-      'line-width': W(1.6, 3.4, 8.5),
+      'line-color': ['interpolate', ['linear'], ['coalesce', ['feature-state', 'sun'], 0.5], 0, '#24388f', 0.5, '#8f7fb0', 1, '#ffb800'],
+      'line-width': W(1.8, 4, 9),
     },
   },
   {
@@ -124,38 +140,43 @@ style.layers = [
   },
   {
     id: 'lift-line', type: 'line', source: 'lifts', filter: ['!', isDrag],
-    paint: { 'line-color': '#1b1b1b', 'line-width': W(1.2, 2.4, 4) },
+    paint: { 'line-color': '#14171b', 'line-width': W(1.2, 2.4, 4) },
   },
   {
     id: 'lift-drag', type: 'line', source: 'lifts', filter: isDrag,
-    paint: { 'line-color': '#1b1b1b', 'line-width': W(1, 2, 3.5), 'line-dasharray': [2.5, 1.5] },
+    paint: { 'line-color': '#14171b', 'line-width': W(1, 2, 3.5), 'line-dasharray': [2.5, 1.5] },
   },
   {
     id: 'lift-stations', type: 'circle', source: 'stations', minzoom: 12,
     paint: {
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 2.5, 16, 6],
-      'circle-color': '#ffffff', 'circle-stroke-color': '#1b1b1b', 'circle-stroke-width': 1.6,
+      'circle-color': '#ffffff', 'circle-stroke-color': '#14171b', 'circle-stroke-width': 1.6,
       'circle-pitch-alignment': 'map',
     },
   },
   {
     id: 'sel-glow', type: 'line', source: 'pistes', filter: ['==', ['get', 'group'], ''],
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#ffe14d', 'line-width': W(8, 14, 26), 'line-opacity': 0.75, 'line-blur': 3 },
+    paint: { 'line-color': '#14171b', 'line-width': W(8, 13, 22) },
+  },
+  {
+    id: 'sel-case', type: 'line', source: 'pistes', filter: ['==', ['get', 'group'], ''],
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-color': '#ffffff', 'line-width': W(5, 9, 16) },
   },
   {
     id: 'sel-glow-lift', type: 'line', source: 'lifts', filter: ['==', ['get', 'id'], ''],
     layout: { 'line-cap': 'round' },
-    paint: { 'line-color': '#ffe14d', 'line-width': W(8, 14, 22), 'line-opacity': 0.8, 'line-blur': 3 },
+    paint: { 'line-color': '#14171b', 'line-width': W(8, 13, 20) },
   },
   {
     id: 'sel-line', type: 'line', source: 'pistes', filter: ['all', isLine, ['==', ['get', 'group'], '']],
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': diffColor, 'line-width': W(2.5, 4.5, 10) },
+    paint: { 'line-color': diffColor, 'line-width': W(3, 6, 12) },
   },
   {
     id: 'sel-lift', type: 'line', source: 'lifts', filter: ['==', ['get', 'id'], ''],
-    paint: { 'line-color': '#1b1b1b', 'line-width': W(2, 3.5, 6) },
+    paint: { 'line-color': '#ffffff', 'line-width': W(2.5, 4, 7) },
   },
   {
     id: 'piste-labels', type: 'symbol', source: 'pistes', minzoom: 12.5, filter: ['all', isLine, ['!=', ['get', 'name'], '']],
@@ -164,7 +185,7 @@ style.layers = [
       'text-size': ['interpolate', ['linear'], ['zoom'], 12.5, 11, 16, 14], 'symbol-spacing': 350,
       'text-max-angle': 35, 'text-padding': 4, 'text-pitch-alignment': 'viewport',
     },
-    paint: { 'text-color': diffColor, 'text-halo-color': '#ffffff', 'text-halo-width': 1.8 },
+    paint: { 'text-color': diffColor, 'text-halo-color': '#ffffff', 'text-halo-width': 2.2 },
   },
   {
     id: 'lift-labels', type: 'symbol', source: 'lifts', minzoom: 12, filter: ['!=', ['get', 'name'], ''],
@@ -173,7 +194,7 @@ style.layers = [
       'text-size': ['interpolate', ['linear'], ['zoom'], 12, 11, 16, 14], 'symbol-spacing': 400,
       'text-pitch-alignment': 'viewport', 'text-padding': 4,
     },
-    paint: { 'text-color': '#1b1b1b', 'text-halo-color': '#fff6c2', 'text-halo-width': 2 },
+    paint: { 'text-color': '#ffffff', 'text-halo-color': '#14171b', 'text-halo-width': 2 },
   },
 ];
 
@@ -190,8 +211,6 @@ const map = new maplibregl.Map({
   canvasContextAttributes: { antialias: !isPhone() },
   pixelRatio: Math.min(devicePixelRatio, 2),
 });
-map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showZoom: true }), 'top-right');
-map.addControl(new maplibregl.FullscreenControl(), 'top-right');
 map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
 map.addControl(new maplibregl.AttributionControl({ compact: isPhone() }), 'bottom-right');
 
@@ -200,13 +219,13 @@ const exag = $('#exag');
 function panelPadding() {
   if (isPhone()) {
     // on cadre dans la partie de la carte que rien ne recouvre
-    const tops = ['#panel', '#info', '#sunBar'].map((s) => $(s)).filter((e) => !e.hidden).map((e) => e.getBoundingClientRect().top);
+    const tops = ['#panel', '#info', '#sunBar', '#rail'].map((s) => $(s)).filter((e) => !e.hidden && e.offsetHeight).map((e) => e.getBoundingClientRect().top);
     const bottom = Math.min(innerHeight * 0.7, innerHeight - Math.min(innerHeight, ...tops) + 50);
-    return { top: 70, bottom, left: 24, right: 24 };
+    return { top: 90, bottom, left: 24, right: 24 };
   }
-  const left = $('#panel').classList.contains('collapsed') ? 60 : 340;
-  const right = $('#info').hidden ? 60 : 390;
-  return { top: 60, bottom: sun?.isOn() ? 190 : 50, left, right };
+  const left = $('#panel').classList.contains('collapsed') ? 120 : 480;
+  const right = $('#info').hidden ? 100 : 460;
+  return { top: 90, bottom: sun?.isOn() ? 220 : 60, left, right };
 }
 
 function flyToBounds(bounds, opts = {}) {
@@ -228,7 +247,7 @@ function flyToBounds(bounds, opts = {}) {
 }
 
 function overview() {
-  flyToBounds(DOMAIN_BOUNDS, { ...OVERVIEW, zoomOffset: 0.5, elev: 1500, duration: 2200 });
+  flyToBounds(DOMAIN_BOUNDS, { ...OVERVIEW, zoomOffset: 0.45, elev: 1500, duration: 2200 });
 }
 
 map.once('load', () => {
@@ -246,14 +265,35 @@ map.on('error', (e) => console.warn('Carte :', e.error?.message || e));
 /* ---------- Commandes du panneau ---------- */
 $('#overview').onclick = overview;
 $('#collapse').onclick = () => $('#panel').classList.toggle('collapsed');
+if (!winterSupported) {
+  $('[data-base=winter]').remove();
+  $('[data-base=ortho]').classList.add('on');
+}
+
+// outils posés sur la carte
+$('#zoomIn').onclick = () => map.zoomIn();
+$('#zoomOut').onclick = () => map.zoomOut();
+$('#compassBtn').onclick = () => map.easeTo({ bearing: 0, duration: 600 });
+map.on('rotate', () => $('#compassBtn .needle').style.setProperty('--r', -map.getBearing() + 'deg'));
+$('#fullBtn').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
+const showLayers = (on) => {
+  $('#layers').hidden = !on;
+  $('#layersBtn').classList.toggle('on', on);
+  $('#layersBtn').setAttribute('aria-expanded', on);
+};
+$('#layersBtn').onclick = () => showLayers($('#layers').hidden);
+document.addEventListener('pointerdown', (e) => {
+  if (!$('#layers').hidden && !e.target.closest('#layers, #layersBtn')) showLayers(false);
+});
 if (isPhone()) $('#panel').classList.add('collapsed');
 
 $('#basemap').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-base]');
   if (!b) return;
   for (const btn of $('#basemap').children) btn.classList.toggle('on', btn === b);
-  for (const id of ['ortho', 'planign', 'osm']) map.setLayoutProperty('base-' + id, 'visibility', id === b.dataset.base ? 'visible' : 'none');
-  map.setPaintProperty('hillshade', 'hillshade-exaggeration', b.dataset.base === 'ortho' ? 0.25 : 0.45);
+  for (const id of ['winter', 'ortho', 'planign', 'osm']) map.setLayoutProperty('base-' + id, 'visibility', id === b.dataset.base ? 'visible' : 'none');
+  for (const [k, v] of Object.entries(hillshade(b.dataset.base))) map.setPaintProperty('hillshade', k, v);
+  if (sun?.isOn()) map.setPaintProperty('hillshade', 'hillshade-exaggeration', 0.35);
 });
 
 const showExag = () => ($('#exagVal').textContent = '×' + Number(exag.value).toFixed(1).replace('.', ','));
@@ -300,7 +340,8 @@ function applyDiffFilter() {
   map.setFilter('piste-labels', ['all', isLine, ['!=', ['get', 'name'], ''], notHidden]);
 }
 
-$('#dataInfo').textContent = `Données : ${meta.counts.pistes} tronçons de piste, ${meta.counts.remontees} remontées · mises à jour le ${new Date(meta.updated).toLocaleDateString('fr-FR')}`;
+$('#dataInfo').textContent = `${Object.values(counts).reduce((a, b) => a + b, 0)} pistes et ${meta.counts.remontees} remontées dans l'Espace Diamant`;
+$('#dataInfo').title = `Données OpenStreetMap du ${new Date(meta.updated).toLocaleDateString('fr-FR')}`;
 
 /* ---------- Sélection et fiche ---------- */
 const INTERACTIVE = ['lift-line', 'lift-drag', 'piste-line', 'piste-freeride', 'piste-area'];
@@ -342,23 +383,24 @@ function maxSlope(features) {
 
 function profileSvg(pts, color) {
   if (pts.length < 2) return '';
-  const W = 284, H = 80, P = 4;
-  const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
-  const x0 = 0, x1 = Math.max(...xs) || 1, z0 = Math.min(...zs), z1 = Math.max(...zs);
-  const sx = (x) => P + ((x - x0) / (x1 - x0)) * (W - 2 * P);
-  const sy = (z) => H - P - ((z - z0) / (z1 - z0 || 1)) * (H - 2 * P - 10);
-  const line = pts.map((p, i) => (i ? 'L' : 'M') + sx(p[0]).toFixed(1) + ' ' + sy(p[1]).toFixed(1)).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-    <defs><linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".35"/><stop offset="1" stop-color="${color}" stop-opacity=".03"/></linearGradient></defs>
-    <path d="${line}L${sx(x1)} ${H}L${sx(0)} ${H}Z" fill="url(#pg)"/>
-    <path d="${line}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/>
-    <text x="${W - P}" y="11" text-anchor="end" font-size="10" fill="#5b6b7a">${fmtAlt(z1)}</text>
-    <text x="${W - P}" y="${H - 6}" text-anchor="end" font-size="10" fill="#5b6b7a">${fmtAlt(z0)}</text></svg>`;
+  const W = 300, H = 72;
+  const zs = pts.map((p) => p[1]);
+  const x1 = pts[pts.length - 1][0] || 1, z0 = Math.min(...zs), z1 = Math.max(...zs);
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${((p[0] / x1) * W).toFixed(1)} ${(H - 6 - ((p[1] - z0) / (z1 - z0 || 1)) * (H - 10)).toFixed(1)}`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="color:${color}" aria-hidden="true">
+    <path d="${line}V${H}H0Z" fill="currentColor" opacity=".14"/><path d="${line}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+    <div class="p-ax"><span>${fmtAlt(zs[0])}</span><span>${fmtAlt(zs[zs.length - 1])}</span></div>`;
 }
 
-const routeButtons = (kind, id) =>
-  `<div class="info-actions"><button data-route="from" data-kind="${kind}" data-id="${id}">Partir d'ici</button><button data-route="to" data-kind="${kind}" data-id="${id}">Y aller</button></div>
-  <div class="info-actions sub"><button data-fav data-kind="${kind}" data-id="${id}">☆ Favori</button><button data-prog data-kind="${kind}" data-id="${id}">＋ Programme</button></div>`;
+const routeButtons = (kind, id) => {
+  const d = `data-kind="${kind}" data-id="${id}"`;
+  return `<div class="info-actions">
+    <button class="btn primary" data-route="to" ${d}>Y aller</button>
+    <button class="btn ghost" data-route="from" ${d}>Partir d'ici</button>
+    <button class="btn ghost sq" data-fav ${d} title="Ajouter aux favoris" aria-label="Favori">${ico('star')}</button>
+    <button class="btn ghost sq" data-prog ${d} title="Ajouter au programme" aria-label="Ajouter au programme">${ico('list-plus')}</button>
+  </div>`;
+};
 const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
 
 function select(kind, id, { fly = false } = {}) {
@@ -379,24 +421,25 @@ function select(kind, id, { fly = false } = {}) {
     const name = p.name || 'Liaison sans nom';
     const places = [...new Set(feats.map((f) => f.properties.locality).filter(Boolean))].join(', ');
     $('#infoBody').innerHTML = `
-      <span class="badge ${p.difficulty}" style="--c:${d.color}"><span class="dot" style="--c:${d.color}"></span>Piste ${d.label.toLowerCase()}${p.ref ? ' · n° ' + p.ref : ''}</span>
-      <h3>${esc(name)}</h3>
-      <p class="where">${places || 'Espace Diamant'}${feats.length > 1 ? ` · ${feats.length} tronçons` : ''}</p>
+      <header class="i-head"><span class="mark" style="--c:${d.css}"></span><div>
+        <h3>${esc(name)}</h3>
+        <p class="where">Piste ${d.label.toLowerCase()}${p.ref ? ' n° ' + p.ref : ''}, ${places || 'Espace Diamant'}</p>
+      </div></header>
       <div class="stats">
         ${stat(fmtLen(len), 'Longueur')}
         ${stat(fmtAlt(drop), 'Dénivelé')}
-        ${stat(fmtAlt(zmax), 'Altitude haut')}
-        ${stat(fmtAlt(zmin), 'Altitude bas')}
+        ${stat(fmtAlt(zmax), 'Sommet')}
+        ${stat(fmtAlt(zmin), 'Bas')}
         ${stat(len ? Math.round((drop / len) * 100) + ' %' : '–', 'Pente moyenne')}
         ${stat(maxSlope(measured) + ' %', 'Pente max')}
       </div>
-      <div class="profile">${profileSvg(profileOf(measured, true), d.color)}</div>
+      <div class="profile">${profileSvg(profileOf(measured, true), d.line || d.css)}</div>
       <p class="extra">${[p.grooming === 'backcountry' ? 'Non damée' : p.grooming ? 'Damée' : '', p.lit ? 'Éclairée' : '', p.snowmaking ? 'Neige de culture' : '']
         .filter(Boolean).join(' · ')}</p>
       <div class="sunday" id="pisteSun"></div>
       ${routeButtons('piste', id)}`;
     sun?.renderPisteSun($('#pisteSun'), lines.map((f) => f.properties.id));
-    map.setFilter('sel-glow', ['==', ['get', 'group'], id]);
+    for (const l of ['sel-glow', 'sel-case']) map.setFilter(l, lines.length ? ['all', isLine, ['==', ['get', 'group'], id]] : ['==', ['get', 'group'], id]);
     map.setFilter('sel-line', ['all', isLine, ['==', ['get', 'group'], id]]);
     map.setFilter('sel-glow-lift', ['==', ['get', 'id'], '']);
     map.setFilter('sel-lift', ['==', ['get', 'id'], '']);
@@ -415,9 +458,10 @@ function select(kind, id, { fly = false } = {}) {
       p.heating ? 'Sièges chauffants' : '',
     ].filter(Boolean);
     $('#infoBody').innerHTML = `
-      <span class="badge noire" style="--c:#1b1b1b"><span class="dot lift"></span>${p.liftLabel}</span>
-      <h3>${esc(p.name || p.liftLabel + ' sans nom')}</h3>
-      <p class="where">${p.locality || 'Espace Diamant'}</p>
+      <header class="i-head"><span class="mark lift">${ico('cable-car')}</span><div>
+        <h3>${esc(p.name || p.liftLabel + ' sans nom')}</h3>
+        <p class="where">${p.liftLabel}, ${p.locality || 'Espace Diamant'}</p>
+      </div></header>
       <div class="stats">
         ${stat(fmtLen(p.length), 'Longueur')}
         ${stat(p.rise != null ? (p.rise >= 0 ? '+' : '') + fmtAlt(p.rise) : '–', 'Dénivelé')}
@@ -426,12 +470,12 @@ function select(kind, id, { fly = false } = {}) {
         ${stat((p.duration ? '' : '≈ ') + dur + ' min', 'Durée' + (p.duration ? '' : ' estimée'))}
         ${stat(p.length ? Math.round((Math.abs(p.rise) / p.length) * 100) + ' %' : '–', 'Pente moyenne')}
       </div>
-      <div class="profile">${profileSvg(profileOf([f], false), '#1b1b1b')}</div>
+      <div class="profile">${profileSvg(profileOf([f], false), 'var(--ink)')}</div>
       <p class="extra">${feats.join(' · ')}</p>
       ${routeButtons('lift', id)}`;
     map.setFilter('sel-glow-lift', ['==', ['get', 'id'], id]);
     map.setFilter('sel-lift', ['==', ['get', 'id'], id]);
-    map.setFilter('sel-glow', ['==', ['get', 'group'], '']);
+    for (const l of ['sel-glow', 'sel-case']) map.setFilter(l, ['==', ['get', 'group'], '']);
     map.setFilter('sel-line', ['==', ['get', 'group'], '']);
     $('#info').hidden = false;
     if (fly) flyToBounds(bboxOf([f]), { maxZoom: 15.5, elev: (p.zstart + p.zend) / 2 });
@@ -442,7 +486,7 @@ function clearSelection() {
   $('#info').hidden = true;
   $('#infoBody').innerHTML = '';
   cams?.close();
-  map.setFilter('sel-glow', ['==', ['get', 'group'], '']);
+  for (const l of ['sel-glow', 'sel-case']) map.setFilter(l, ['==', ['get', 'group'], '']);
   map.setFilter('sel-line', ['==', ['get', 'group'], '']);
   map.setFilter('sel-glow-lift', ['==', ['get', 'id'], '']);
   map.setFilter('sel-lift', ['==', ['get', 'id'], '']);
@@ -517,8 +561,8 @@ route = initItineraire({ map, pistes, lifts, groups, index, flyToBounds, select,
 $('#tabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-tab]');
   if (!b) return;
-  // sur téléphone, toucher l'onglet déjà ouvert referme le volet
-  if (isPhone() && b.classList.contains('on') && !$('#panel').classList.contains('collapsed')) return void $('#panel').classList.add('collapsed');
+  // toucher l'onglet déjà ouvert referme le volet
+  if (b.classList.contains('on') && !$('#panel').classList.contains('collapsed')) return void $('#panel').classList.add('collapsed');
   showTab(b.dataset.tab);
 });
 function showTab(t) {
@@ -528,6 +572,7 @@ function showTab(t) {
   $('#tab-route').hidden = t !== 'route';
   $('#tab-meteo').hidden = t !== 'meteo';
   $('#tab-journee').hidden = t !== 'journee';
+  $('#panelTitle').textContent = { carte: 'Les Saisies', route: 'Itinéraire', meteo: 'Météo', journee: 'Ma journée' }[t];
   $('#panel').classList.remove('collapsed');
   if (isPhone() && !$('#info').hidden) clearSelection();
   if (t === 'meteo') meteo.show();
@@ -550,11 +595,11 @@ $('#panel').addEventListener('click', (e) => {
 const themeQuery = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme(dark) {
   document.documentElement.classList.toggle('dark', dark);
-  $('#theme').textContent = dark ? '☀' : '☾';
-  $('#theme').title = dark ? 'Passer en mode clair' : 'Passer en mode sombre';
+  $('#theme').checked = dark;
+  $('meta[name=theme-color]').content = dark ? '#14171b' : '#ffffff';
   const set = () => {
-    for (const id of ['base-ortho', 'base-planign', 'base-osm']) {
-      map.setPaintProperty(id, 'raster-brightness-max', dark ? 0.72 : 1);
+    for (const id of ['base-winter', 'base-ortho', 'base-planign', 'base-osm']) {
+      map.setPaintProperty(id, 'raster-brightness-max', dark ? (id === 'base-winter' ? 0.62 : 0.72) : 1);
       map.setPaintProperty(id, 'raster-saturation', dark ? -0.35 : id === 'base-ortho' ? -0.1 : 0);
     }
     map.setSky(
@@ -567,8 +612,8 @@ function applyTheme(dark) {
 }
 let dark = localStorage.getItem('theme') ? localStorage.getItem('theme') === 'dark' : themeQuery.matches;
 applyTheme(dark);
-$('#theme').onclick = () => {
-  dark = !dark;
+$('#theme').onchange = () => {
+  dark = $('#theme').checked;
   localStorage.setItem('theme', dark ? 'dark' : 'light');
   applyTheme(dark);
 };
@@ -578,6 +623,11 @@ $('#info').addEventListener('click', (e) => {
   showTab('route');
   $('#panel').classList.remove('collapsed');
   route?.setEndpoint(b.dataset.route, { kind: b.dataset.kind, id: b.dataset.id });
+});
+
+// listes cliquables au clavier
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.matches('li[tabindex], label[tabindex]')) e.target.click();
 });
 
 // Accès console pour le débogage

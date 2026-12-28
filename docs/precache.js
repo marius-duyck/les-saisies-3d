@@ -1,5 +1,5 @@
 self.PRECACHE = {
- "version": "55c13d68790d",
+ "version": "f56e46c961a1",
  "files": [
   "./",
   "app.js",
@@ -23,16 +23,21 @@ self.PRECACHE = {
   "style.css",
   "sun.js",
   "util.js",
+  "vendor/LICENSE-lucide.txt",
   "vendor/LICENSE-maplibre.txt",
   "vendor/MAPLIBRE_VERSION",
+  "vendor/fonts/LICENSE-archivo.txt",
   "vendor/fonts/Noto Sans Bold/0-255.pbf",
   "vendor/fonts/Noto Sans Bold/256-511.pbf",
   "vendor/fonts/Noto Sans Bold/8192-8447.pbf",
   "vendor/fonts/Noto Sans Regular/0-255.pbf",
   "vendor/fonts/Noto Sans Regular/256-511.pbf",
   "vendor/fonts/Noto Sans Regular/8192-8447.pbf",
+  "vendor/fonts/archivo.woff2",
   "vendor/maplibre-gl.css",
   "vendor/maplibre-gl.js",
-  "webcams.js"
+  "webcams.js",
+  "winter-worker.js",
+  "winter.js"
  ]
 };
