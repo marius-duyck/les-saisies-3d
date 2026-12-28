@@ -175,12 +175,16 @@ export function initJournee({ map, pistes, lifts, groups, select, route, showTab
     renderRdv();
   }
 
+  // l'adresse locale de l'ordinateur ne sert à rien aux amis
+  const online = !['localhost', '127.0.0.1'].includes(location.hostname);
+
   function shareText() {
     const lm = landmark(rdv.lng, rdv.lat);
     const osm = `https://www.openstreetmap.org/?mlat=${rdv.lat.toFixed(5)}&mlon=${rdv.lng.toFixed(5)}#map=16/${rdv.lat.toFixed(5)}/${rdv.lng.toFixed(5)}`;
     return [
       `⛷ Rendez-vous aux Saisies${rdv.h ? ' à ' + rdv.h : ''}${lm ? ', ' + lm.txt : ''}${rdv.m ? ' – ' + rdv.m : ''}.`,
       `📍 ${osm}`,
+      ...(online ? [`🏔 En 3D : ${appLink()}`] : []),
     ].join('\n');
   }
   function appLink() {
@@ -226,7 +230,7 @@ export function initJournee({ map, pistes, lifts, groups, select, route, showTab
     };
     $('#rdvLink').onclick = async () => {
       await navigator.clipboard.writeText(appLink());
-      copied("✓ Lien copié (il s'ouvre dans l'app chez un ami qui l'a aussi lancée)");
+      copied(online ? '✓ Lien copié : il ouvre la carte 3D sur ce point' : "✓ Lien copié (il s'ouvre dans l'app chez un ami qui l'a aussi lancée)");
     };
     $('#rdvShare')?.addEventListener('click', () => navigator.share({ title: 'Rendez-vous aux Saisies', text: shareText() }).catch(() => {}));
     $('#rdvDel').onclick = () => setRdv(null);
@@ -236,7 +240,7 @@ export function initJournee({ map, pistes, lifts, groups, select, route, showTab
     picking = !picking;
     $('#rdvPlace').classList.toggle('on', picking);
     $('#pickBanner').hidden = !picking;
-    $('#pickBanner').textContent = 'Clique sur la carte pour placer le point de rendez-vous (Échap pour annuler)';
+    $('#pickBanner').textContent = 'Touche la carte pour placer le point de rendez-vous';
   };
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && picking) {

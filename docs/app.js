@@ -8,6 +8,8 @@ import { initMeteo } from './meteo.js';
 import { initSun } from './sun.js';
 import { initGpx } from './gpx.js';
 import { initJournee } from './journee.js';
+import { initGps } from './gps.js';
+import { initOffline } from './offline.js';
 
 let cams = null;
 let route = null;
@@ -18,6 +20,7 @@ const IGN = (layer, fmt) =>
   `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}` +
   `&STYLE=normal&TILEMATRIXSET=PM&FORMAT=${fmt}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`;
 const TERRARIUM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+const isPhone = () => matchMedia('(max-width: 760px)').matches;
 const ATTR = {
   ign: '<a href="https://geoservices.ign.fr/" target="_blank">© IGN</a> – Géoplateforme',
   osm: '© <a href="https://www.openstreetmap.org/copyright" target="_blank">contributeurs OpenStreetMap</a>',
@@ -59,8 +62,8 @@ const style = {
     ortho: { type: 'raster', tiles: [IGN('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg')], tileSize: 256, maxzoom: 19, attribution: ATTR.ign },
     planign: { type: 'raster', tiles: [IGN('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png')], tileSize: 256, maxzoom: 18, attribution: ATTR.ign },
     osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19, attribution: ATTR.osm },
-    terrain: { type: 'raster-dem', tiles: [TERRARIUM], encoding: 'terrarium', tileSize: 256, maxzoom: 15, attribution: ATTR.dem },
-    shade: { type: 'raster-dem', tiles: [TERRARIUM], encoding: 'terrarium', tileSize: 256, maxzoom: 15 },
+    terrain: { type: 'raster-dem', tiles: [TERRARIUM], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: ATTR.dem },
+    shade: { type: 'raster-dem', tiles: [TERRARIUM], encoding: 'terrarium', tileSize: 256, maxzoom: 14 },
     pistes: { type: 'geojson', data: pistes, attribution: ATTR.ski, promoteId: 'id' },
     lifts: { type: 'geojson', data: lifts },
     stations: { type: 'geojson', data: stations },
@@ -184,29 +187,44 @@ const map = new maplibregl.Map({
   minZoom: 8,
   hash: true,
   attributionControl: false,
-  canvasContextAttributes: { antialias: true },
+  canvasContextAttributes: { antialias: !isPhone() },
+  pixelRatio: Math.min(devicePixelRatio, 2),
 });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showZoom: true }), 'top-right');
 map.addControl(new maplibregl.FullscreenControl(), 'top-right');
 map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
-map.addControl(new maplibregl.AttributionControl({ compact: false }), 'bottom-right');
+map.addControl(new maplibregl.AttributionControl({ compact: isPhone() }), 'bottom-right');
 
 const exag = $('#exag');
 
 function panelPadding() {
+  if (isPhone()) {
+    // on cadre dans la partie de la carte que rien ne recouvre
+    const tops = ['#panel', '#info', '#sunBar'].map((s) => $(s)).filter((e) => !e.hidden).map((e) => e.getBoundingClientRect().top);
+    const bottom = Math.min(innerHeight * 0.7, innerHeight - Math.min(innerHeight, ...tops) + 50);
+    return { top: 70, bottom, left: 24, right: 24 };
+  }
   const left = $('#panel').classList.contains('collapsed') ? 60 : 340;
   const right = $('#info').hidden ? 60 : 390;
   return { top: 60, bottom: sun?.isOn() ? 190 : 50, left, right };
 }
 
 function flyToBounds(bounds, opts = {}) {
-  const cam = map.cameraForBounds(bounds, { padding: panelPadding(), bearing: opts.bearing ?? map.getBearing() });
+  let padding = panelPadding(), offset = [0, 0];
+  if (isPhone()) {
+    // en vue inclinée, on décale à l'écran plutôt qu'au sol pour rester au-dessus du volet
+    const { top, bottom, left, right } = padding;
+    offset = [0, (top - bottom) / 2];
+    const v = Math.max(0, (innerHeight - (innerHeight - top - bottom) / 0.65) / 2); // l'inclinaison tasse la hauteur
+    padding = { top: v, bottom: v, left, right };
+  }
+  const cam = map.cameraForBounds(bounds, { padding, bearing: opts.bearing ?? map.getBearing() });
   if (!cam) return;
   const pitch = opts.pitch ?? Math.max(map.getPitch(), 50);
-  const zoom = Math.min(opts.maxZoom ?? 16, cam.zoom + (opts.zoomOffset ?? 0));
+  const zoom = Math.min(opts.maxZoom ?? 16, cam.zoom + (isPhone() ? Math.max(0, opts.zoomOffset ?? 0) : opts.zoomOffset ?? 0));
   // altitude du point visé, pour que la cible soit bien au centre de l'écran en 3D
   const elevation = opts.elev != null ? opts.elev * Number(exag.value) : undefined;
-  map.flyTo({ center: cam.center, zoom, bearing: cam.bearing, pitch, elevation, duration: opts.duration ?? 1800, essential: true });
+  map.flyTo({ center: cam.center, offset, zoom, bearing: cam.bearing, pitch, elevation, duration: opts.duration ?? 1800, essential: true });
 }
 
 function overview() {
@@ -228,6 +246,7 @@ map.on('error', (e) => console.warn('Carte :', e.error?.message || e));
 /* ---------- Commandes du panneau ---------- */
 $('#overview').onclick = overview;
 $('#collapse').onclick = () => $('#panel').classList.toggle('collapsed');
+if (isPhone()) $('#panel').classList.add('collapsed');
 
 $('#basemap').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-base]');
@@ -344,6 +363,7 @@ const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
 
 function select(kind, id, { fly = false } = {}) {
   cams?.close();
+  if (isPhone()) $('#panel').classList.add('collapsed');
   if (kind === 'piste') {
     const feats = groups.get(id) || [];
     if (!feats.length) return;
@@ -430,15 +450,23 @@ function clearSelection() {
 $('#infoClose').onclick = clearSelection;
 
 function featureAt(point) {
-  const r = 7;
+  const r = matchMedia('(pointer: coarse)').matches ? 14 : 7;
   const layers = INTERACTIVE.filter((l) => map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none');
   return map.queryRenderedFeatures([[point.x - r, point.y - r], [point.x + r, point.y + r]], { layers })[0];
 }
 
 map.on('click', (e) => {
   const f = featureAt(e.point);
-  if (journee?.handleMapClick(e)) return;
-  if (route?.handleMapClick(e, f)) return;
+  if (isPhone()) $('#panel').classList.add('collapsed');
+  // après un choix sur la carte, on rouvre le volet correspondant sur téléphone
+  if (journee?.handleMapClick(e)) return void (isPhone() && showTab('journee'));
+  if (route?.handleMapClick(e, f)) {
+    if (isPhone()) {
+      showTab('route');
+      route.compute(true); // recadre l'itinéraire au-dessus du volet
+    }
+    return;
+  }
   if (!f) {
     clearSelection();
     sun?.handleMapClick(e);
@@ -449,7 +477,7 @@ map.on('click', (e) => {
 });
 
 const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: 'tip' });
-map.on('mousemove', (e) => {
+if (matchMedia('(hover: hover)').matches) map.on('mousemove', (e) => {
   const f = featureAt(e.point);
   map.getCanvas().style.cursor = route?.picking() || journee?.picking() ? 'crosshair' : f ? 'pointer' : '';
   if (!f) return tip.remove();
@@ -488,7 +516,10 @@ route = initItineraire({ map, pistes, lifts, groups, index, flyToBounds, select,
 // Onglets du panneau
 $('#tabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-tab]');
-  if (b) showTab(b.dataset.tab);
+  if (!b) return;
+  // sur téléphone, toucher l'onglet déjà ouvert referme le volet
+  if (isPhone() && b.classList.contains('on') && !$('#panel').classList.contains('collapsed')) return void $('#panel').classList.add('collapsed');
+  showTab(b.dataset.tab);
 });
 function showTab(t) {
   if ($('#tab-' + t).hidden) $('.panel-body').scrollTop = 0; // on change d'onglet : retour en haut
@@ -498,6 +529,7 @@ function showTab(t) {
   $('#tab-meteo').hidden = t !== 'meteo';
   $('#tab-journee').hidden = t !== 'journee';
   $('#panel').classList.remove('collapsed');
+  if (isPhone() && !$('#info').hidden) clearSelection();
   if (t === 'meteo') meteo.show();
 }
 window.addEventListener('show-tab', (e) => showTab(e.detail));
@@ -505,6 +537,14 @@ window.addEventListener('show-tab', (e) => showTab(e.detail));
 /* ---------- Ma journée : GPX, favoris, programme, rendez-vous ---------- */
 const gpx = initGpx({ map, pistes, lifts, flyToBounds });
 journee = initJournee({ map, pistes, lifts, groups, select, route, showTab });
+
+/* ---------- Téléphone : GPS et hors connexion ---------- */
+const gps = initGps({ map, pistes, lifts, route, showTab, isPhone });
+initOffline({ meta, ortho: IGN('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'), dem: TERRARIUM });
+// ces actions se regardent sur la carte : on referme le volet
+$('#panel').addEventListener('click', (e) => {
+  if (isPhone() && e.target.closest('#overview, #sunOpen, .pick, #rdvPlace, #rFly, .steps li, #camList li')) $('#panel').classList.add('collapsed');
+});
 
 /* ---------- Thème clair / sombre ---------- */
 const themeQuery = matchMedia('(prefers-color-scheme: dark)');

@@ -9,7 +9,7 @@ import webbrowser
 from functools import partial
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent / "web"
+ROOT = Path(__file__).resolve().parent / "docs"
 PORT = int(os.environ.get("PORT", "8765"))
 
 

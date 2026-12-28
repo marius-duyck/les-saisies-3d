@@ -56,7 +56,7 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
       const p = lifts.features[liftById.get(ep.id)]?.properties;
       return p ? `${p.liftLabel} ${p.name}`.trim() : '?';
     }
-    return `Point sur la carte · ${fmtAlt(G.nodes[ep.node][2])}`;
+    return `${ep.label || 'Point sur la carte'} · ${fmtAlt(G.nodes[ep.node][2])}`;
   }
 
   // Position du repère : haut d'une piste au départ, bas à l'arrivée ; gare aval / amont pour une remontée
@@ -106,7 +106,7 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
       document.querySelectorAll('#tab-route .pick').forEach((x) => x.classList.toggle('on', x.dataset.pick === state.pick));
       const banner = $('#pickBanner');
       banner.hidden = !state.pick;
-      banner.textContent = state.pick === 'from' ? 'Clique sur la carte pour choisir le départ (Échap pour annuler)' : "Clique sur la carte pour choisir l'arrivée (Échap pour annuler)";
+      banner.textContent = state.pick === 'from' ? 'Touche la carte pour choisir le départ' : "Touche la carte pour choisir l'arrivée";
     };
   }
   const stopPick = () => {
@@ -399,6 +399,7 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
         flyToBounds(bboxOfCoords(s.coords), { maxZoom: 15.5, elev: (s.zStart + s.zEnd) / 2 });
       };
     }
+    if (fly && matchMedia('(max-width: 760px)').matches) $('#rOut').scrollIntoView({ block: 'start' });
     if (fly && state.coords.length > 1) {
       const zs = state.coords.map((c) => c[2]);
       flyToBounds(bboxOfCoords(state.coords), { maxZoom: 15, zoomOffset: -0.4, elev: (Math.min(...zs) + Math.max(...zs)) / 2 });
@@ -504,7 +505,19 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
   // l'utilisateur reprend la main : on arrête le survol
   for (const ev of ['mousedown', 'wheel', 'touchstart']) map.getCanvasContainer().addEventListener(ev, stopFlyover);
 
+  // départ depuis ma position GPS
+  function setFromPosition(lng, lat) {
+    const n = nearestNode(G, [lng, lat], 500);
+    if (n < 0) {
+      showMessage('Tu es à plus de 500 m des pistes et remontées.');
+      return false;
+    }
+    setEndpoint('from', { kind: 'node', node: n, label: 'Ma position' });
+    return true;
+  }
+
   return {
+    setFromPosition,
     showProgram,
     handleMapClick,
     picking: () => !!state.pick,

@@ -1,0 +1,17 @@
+{
+  "name": "Les Saisies 3D",
+  "short_name": "Saisies 3D",
+  "description": "Le domaine skiable de l'Espace Diamant en 3D : pistes, itinéraires, soleil, GPS.",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#cfe0ef",
+  "theme_color": "#0b74de",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

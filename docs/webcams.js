@@ -57,8 +57,9 @@ export async function initWebcams({ map, flyToBounds }) {
         <a class="btn-link" href="${esc(cam.embed)}" target="_blank" rel="noopener">Plein écran ↗</a>
       </div>
       <p class="extra">Images : ${esc(cam.provider)} pour la station des Saisies. Si le direct ne s'affiche pas, ouvre la page officielle.</p>`;
+    if (!navigator.onLine) $('#infoBody .cam-loading').textContent = 'Pas de réseau : le direct a besoin d\'internet.';
     const iframe = $('#infoBody iframe');
-    iframe.addEventListener('load', () => $('#infoBody .cam-loading')?.remove());
+    iframe.addEventListener('load', () => navigator.onLine && $('#infoBody .cam-loading')?.remove());
     info.hidden = false;
     if (fly) {
       const [x, y] = cam.lngLat, d = 0.004;

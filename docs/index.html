@@ -2,7 +2,14 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Le domaine skiable des Saisies et de l'Espace Diamant en 3D : pistes, itinéraires, soleil, météo et GPS." />
+  <meta name="theme-color" content="#0b74de" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Saisies 3D" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
   <title>Les Saisies 3D · Espace Diamant</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏔️</text></svg>" />
   <link rel="stylesheet" href="vendor/maplibre-gl.css" />
@@ -81,7 +88,18 @@
         <p class="hint">Webcams officielles de <a href="https://www.lessaisies.com/webcams/" target="_blank" rel="noopener">lessaisies.com</a>.</p>
       </section>
 
-      <p class="hint small">Clic droit + glisser (ou Ctrl + glisser) pour tourner et incliner. Clic sur une piste pour ses infos.</p>
+      <section id="offline">
+        <h2>Sur les pistes, sans réseau</h2>
+        <button id="installBtn" class="ghost wide" hidden>📲 Installer l'app</button>
+        <p class="hint" id="installHelp" hidden>Sur iPhone : ouvre cette page dans Safari, touche <b>Partager</b> puis <b>Sur l'écran d'accueil</b>.</p>
+        <button id="offBtn" class="primary">Télécharger le domaine (≈ 40 Mo)</button>
+        <div id="offBar" class="fly-progress" hidden><i></i></div>
+        <p class="hint" id="offTxt"></p>
+        <button id="offDel" class="ghost small" hidden>Supprimer les cartes téléchargées</button>
+      </section>
+
+      <p class="hint small mouse">Clic droit + glisser (ou Ctrl + glisser) pour tourner et incliner. Clic sur une piste pour ses infos.</p>
+      <p class="hint small touch">Deux doigts pour zoomer et tourner, deux doigts vers le haut ou le bas pour incliner. Touche une piste pour ses infos.</p>
       <p class="hint small" id="dataInfo"></p>
      </div>
 
@@ -141,7 +159,7 @@
       <section>
         <h2>Ma trace GPX</h2>
         <label class="drop">
-          <input type="file" id="gpxFile" accept=".gpx,application/gpx+xml" hidden />
+          <input type="file" id="gpxFile" accept=".gpx,application/gpx+xml,application/xml,text/xml,application/octet-stream" hidden />
           <b>📂 Importer un fichier GPX</b>
           <small>ou glisse-le n'importe où sur la carte</small>
         </label>
@@ -203,6 +221,12 @@
     </div>
     <button id="sunClose" class="icon-btn" title="Fermer" aria-label="Fermer la simulation du soleil">×</button>
   </section>
+  <button id="gpsBtn" aria-pressed="false" title="Ma position" aria-label="Ma position"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M3 11.2 20.6 3.4 12.8 21l-2-7.8z"/></svg></button>
+  <div id="gpsChip" class="card" hidden>
+    <div id="gpsTxt"></div>
+    <button id="gpsRoute" class="ghost small" hidden>🧭 Itinéraire d'ici</button>
+    <button id="gpsClose" class="icon-btn" aria-label="Fermer">×</button>
+  </div>
   <div id="pickBanner" hidden></div>
   <div id="dropZone">Dépose ton fichier GPX pour l'afficher</div>
   <div id="flyBar" class="card" hidden>

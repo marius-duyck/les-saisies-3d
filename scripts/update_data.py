@@ -6,7 +6,7 @@ Usage :  python3 scripts/update_data.py
 Source : OpenSkiMap (https://openskimap.org), données © contributeurs OpenStreetMap (ODbL).
 Le script télécharge les exports mondiaux d'OpenSkiMap en flux (sans tout garder en
 mémoire), ne conserve que ce qui appartient au domaine choisi et écrit le résultat
-dans web/data/.
+dans docs/data/.
 """
 import gzip
 import io
@@ -20,7 +20,7 @@ from pathlib import Path
 
 SKI_AREA_NAME = "Espace Diamant"
 BASE = "https://tiles.openskimap.org/geojson"
-OUT = Path(__file__).resolve().parent.parent / "web" / "data"
+OUT = Path(__file__).resolve().parent.parent / "docs" / "data"
 UA = {"User-Agent": "SaisiesMap3D/1.0 (usage personnel)"}
 
 
@@ -277,6 +277,9 @@ def main():
         "source": "OpenSkiMap / © contributeurs OpenStreetMap (ODbL)",
     }
     (OUT / "domaine.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), "utf-8")
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from build_offline import build
+    build()
     log("Terminé ✔  Données écrites dans %s" % OUT)
 
 

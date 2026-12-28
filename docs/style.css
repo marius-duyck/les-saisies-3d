@@ -42,6 +42,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cfe0ef; }
 }
 #panel.collapsed { transform: translateX(calc(-100% + 46px)); }
 #panel.collapsed .panel-body, #panel.collapsed .panel-head > div, #panel.collapsed .tabs { visibility: hidden; }
+#panel.collapsed #collapse { visibility: visible; }
 #panel.collapsed #collapse { transform: rotate(180deg); }
 .panel-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 16px 14px 8px 18px; }
 h1 { font-size: 21px; margin: 0; letter-spacing: -0.02em; }
@@ -153,11 +154,6 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .maplibregl-ctrl-attrib { font-size: 11px; }
 .maplibregl-ctrl-attrib.maplibregl-compact { background: rgba(255,255,255,0.85); }
 .maplibregl-popup-content { border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 600; }
-
-@media (max-width: 760px) {
-  #panel { width: calc(100% - 24px); bottom: auto; max-height: 55%; }
-  #info { left: 12px; right: 12px; width: auto; top: auto; bottom: 12px; }
-}
 
 /* ---------- Onglets ---------- */
 .tabs { margin: 4px 18px 6px; }
@@ -464,11 +460,101 @@ body.dropping #dropZone { display: grid; }
   box-shadow: 0 2px 6px rgba(0,0,0,.35); border: 2px solid #fff;
 }
 
-@media (max-width: 760px) {
-  #sunToggle, #panel.collapsed ~ #sunToggle { left: auto; right: 56px; }
-  #sunBar, #panel.collapsed ~ #sunBar { left: 12px; }
-  #sunDial, .sun-tip { display: none; }
-}
-@media (max-width: 1200px) {
+@media (min-width: 761px) and (max-width: 1200px) {
   body.sun-on #info { max-height: calc(100vh - 318px); }
+}
+
+/* ================= GPS ================= */
+#gpsBtn {
+  position: absolute; right: 10px; top: 156px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer;
+  display: grid; place-items: center; background: var(--surface); color: var(--fg); box-shadow: var(--shadow);
+}
+#gpsBtn.on { color: var(--accent); }
+#gpsBtn.follow { background: var(--accent); color: #fff; }
+#info:not([hidden]) ~ #gpsBtn { z-index: 1; }
+.gps-dot { width: 24px; height: 24px; border-radius: 50%; background: #1d7cf2; border: 4px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 2px 8px rgba(0,0,0,.5); animation: gps 2s ease-out infinite; }
+.gps-dot i { display: none; position: absolute; left: 50%; top: -19px; margin-left: -8px; border: 8px solid transparent; border-top: 0; border-bottom: 13px solid #1d7cf2; }
+.gps-dot.dir i { display: block; }
+@keyframes gps { from { box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 2px 8px rgba(0,0,0,.5), 0 0 0 0 rgba(29,124,242,.55); } to { box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 2px 8px rgba(0,0,0,.5), 0 0 0 20px rgba(29,124,242,0); } }
+@media (prefers-reduced-motion: reduce) { .gps-dot { animation: none; } }
+#gpsChip {
+  position: absolute; top: 14px; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: min(460px, calc(100vw - 480px)); z-index: 2;
+  display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; font-size: 14px;
+}
+#gpsTxt { min-width: 0; line-height: 1.35; }
+#gpsTxt .dot { display: inline-block; margin-right: 8px; }
+#gpsTxt small { display: block; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+#gpsChip button { flex: none; }
+#offline .primary { margin-top: 0; }
+#offBar { margin-top: 10px; height: 6px; }
+#offTxt.ok { color: #15803d; } :root.dark #offTxt.ok { color: #4ade80; }
+#offTxt.err { color: var(--warn-fg); }
+#offDel, #installBtn { margin: 8px 0; }
+.hint.touch { display: none; }
+@media (pointer: coarse) { .hint.touch { display: block; } .hint.mouse, .drop small { display: none; } }
+
+/* ================= Téléphone ================= */
+@media (max-width: 760px) {
+  :root { --tabs: calc(58px + env(safe-area-inset-bottom)); }
+  body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+  input, #rdvOut .sun-row input, .sun-date input { font-size: 16px !important; } /* évite le zoom automatique de l'iPhone */
+
+  /* volet du bas : les onglets restent toujours visibles */
+  #panel {
+    top: auto; left: 0; right: 0; bottom: 0; width: auto; height: min(62dvh, 560px); z-index: 3;
+    border-radius: 18px 18px 0 0; border-width: 1px 0 0; transition: none;
+  }
+  #panel.collapsed { transform: none; height: var(--tabs); border-radius: 0; }
+  #panel.collapsed .tabs { visibility: visible; }
+  #panel.collapsed .panel-head, #panel.collapsed .panel-body { display: none; }
+  .panel-head { padding: 10px 14px 2px 18px; align-items: center; }
+  .panel-head .sub { display: none; }
+  #collapse { transform: rotate(-90deg); }
+  .panel-body { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .tabs { order: 3; margin: 0; padding: 4px 8px env(safe-area-inset-bottom); border-radius: 0; height: var(--tabs); flex: none; border-top: 1px solid var(--line); background: none; }
+  #panel.collapsed .tabs { border-top: 0; }
+  #panel.collapsed .tabs button.on { background: none; box-shadow: none; color: var(--muted); }
+  .tabs button { font-size: 12px; min-height: 48px; justify-content: center; }
+  .icon-btn { width: 40px; height: 40px; }
+  button.mini { width: 36px; height: 36px; font-size: 16px; }
+  .seg button, .legend li, .cam-list li, .chk, button.ghost, .info-actions button, a.btn-link { min-height: 42px; }
+  .chk { margin-right: 18px; }
+  .chk input { width: 20px; height: 20px; }
+  .swap { width: 44px; height: 34px; margin-right: 48px; }
+
+  #info, #info.wide {
+    top: auto; left: 8px; right: 8px; width: auto; bottom: calc(var(--tabs) + 8px); max-height: 52dvh; overflow-y: auto; z-index: 5; padding: 14px;
+    overscroll-behavior: contain;
+  }
+  body.sun-on #info { max-height: 52dvh; }
+  #info h3 { margin-top: 8px; }
+  #info .stats { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .stat { padding: 7px 8px; } .stat b { font-size: 15px; } .stat span { font-size: 9.5px; letter-spacing: 0; }
+
+  #sunToggle, #panel.collapsed ~ #sunToggle { left: 10px; top: calc(10px + env(safe-area-inset-top)); min-height: 44px; }
+  #gpsBtn { top: auto; right: 12px; bottom: calc(var(--tabs) + 16px); width: 54px; height: 54px; }
+  body.sun-on #gpsBtn { bottom: calc(var(--tabs) + var(--sun-h, 200px) + 20px); }
+  #gpsChip { top: calc(62px + env(safe-area-inset-top)); left: 10px; right: 10px; margin: 0; width: auto; max-width: none; }
+  #gpsTxt { flex: 1; }
+  #sunBar, #panel.collapsed ~ #sunBar { left: 8px; right: 8px; bottom: calc(var(--tabs) + 8px); padding: 10px 12px; z-index: 2; }
+  #sunDial, .sun-tip { display: none; }
+  .sun-top { gap: 6px 10px; padding-right: 42px; }
+  .sun-clock { font-size: 24px; min-width: 70px; }
+  .sun-txt { flex-basis: 130px; }
+  .sun-date { flex-basis: 100%; margin-right: -42px; }
+  .sun-date input { flex: 1; min-width: 0; }
+  .sun-foot .chk { margin: 0; min-height: 34px; }
+  .sun-key { font-size: 12px; }
+  #sunTime { height: 16px; margin-top: 12px; }
+  #sunTime::-webkit-slider-thumb { width: 32px; height: 32px; }
+  #flyBar, #sunBar:not([hidden]) ~ #flyBar { width: auto; left: 8px; right: 8px; transform: none; bottom: calc(var(--tabs) + 8px); z-index: 4; }
+  #pickBanner { top: calc(62px + env(safe-area-inset-top)); width: max-content; max-width: calc(100vw - 24px); text-align: center; z-index: 6; }
+  #loading { bottom: calc(var(--tabs) + 20px); white-space: nowrap; }
+
+  .maplibregl-ctrl-top-right { top: env(safe-area-inset-top); }
+  .maplibregl-ctrl-bottom-right { bottom: var(--tabs); right: 74px; }
+  body.sun-on .maplibregl-ctrl-bottom-right { bottom: calc(var(--tabs) + var(--sun-h, 200px) + 8px); }
+  .maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out, .maplibregl-ctrl-fullscreen { display: none !important; }
+  .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+  .maplibregl-ctrl-group button + button { border-top: 0; }
 }

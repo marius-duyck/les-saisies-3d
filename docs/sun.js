@@ -225,6 +225,9 @@ export function initSun({ map, pistes, meta }) {
     } else if (!fine && !playing) fineTimer = setTimeout(() => render(true), 160); // image nette une fois à l'arrêt
   }
 
+  // la carte réserve la place de la barre (sur téléphone, sa hauteur varie)
+  new ResizeObserver(() => document.body.style.setProperty('--sun-h', $('#sunBar').offsetHeight + 'px')).observe($('#sunBar'));
+
   let shadeBefore = null;
   function setEnabled(on) {
     if (on === enabled) return;

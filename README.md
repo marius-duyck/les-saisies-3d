@@ -17,7 +17,17 @@ Carte 3D du domaine skiable de l'Espace Diamant (Les Saisies, Bisanne 1500, Haut
 
 Favoris, programme et rendez-vous sont gardés dans le navigateur.
 
-## Lancer l'app
+- **Sur téléphone** : interface tactile, position GPS avec la piste où l'on se trouve, itinéraire depuis sa position, et domaine téléchargeable (≈ 40 Mo) pour fonctionner sans réseau.
+
+## Sur le téléphone, pour les pistes
+
+1. Ouvrir l'adresse de l'app dans Safari (iPhone) ou Chrome (Android).
+2. L'ajouter à l'écran d'accueil, puis l'ouvrir depuis son icône.
+3. En Wi-Fi, onglet **Carte**, tout en bas : **Télécharger le domaine**.
+
+Sans réseau, tout marche sauf le Plan IGN, OpenStreetMap, les webcams et les nouvelles prévisions météo.
+
+## Lancer l'app sur l'ordinateur
 
 - **Mac** : double-cliquez sur `Lancer Les Saisies 3D.command` (la première fois : clic droit → Ouvrir).
 - **Windows** : double-cliquez sur `Lancer Les Saisies 3D.bat`.
@@ -32,16 +42,26 @@ Seul Python 3 est nécessaire (déjà présent sur Mac). Une connexion internet 
 python3 scripts/update_data.py
 ```
 
-Le script télécharge les données OpenSkiMap (environ 300 Mo lus en flux, rien n'est gardé à part le domaine), ne garde que l'Espace Diamant et écrit le résultat dans `web/data/`.
+Le script télécharge les données OpenSkiMap (environ 300 Mo lus en flux, rien n'est gardé à part le domaine), ne garde que l'Espace Diamant et écrit le résultat dans `docs/data/`.
+
+## Mettre en ligne une modification
+
+Le dossier `docs/` est le site publié par GitHub Pages. Après une modification :
+
+```
+python3 scripts/build_offline.py
+```
+
+puis commit et push. Les téléphones prennent la nouvelle version à l'ouverture suivante.
 
 ## Sources (gratuites, sans clé API)
 
-- Webcams : lecteurs officiels intégrés par lessaisies.com (webcam-hd.com / Trinum et Skaping). La liste et les positions sont dans `web/data/webcams.json` (à modifier à la main si la station change ses webcams).
+- Webcams : lecteurs officiels intégrés par lessaisies.com (webcam-hd.com / Trinum et Skaping). La liste et les positions sont dans `docs/data/webcams.json` (à modifier à la main si la station change ses webcams).
 
 - Pistes et remontées : [OpenSkiMap](https://openskimap.org), © contributeurs [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL)
 - Fond de carte : orthophotos et Plan IGN via la Géoplateforme (data.geopf.fr), © IGN ; ou OpenStreetMap
 - Météo : [Open-Meteo](https://open-meteo.com) (CC BY 4.0) ; avalanches : Météo-France
 - Relief : Mapzen Terrain Tiles (AWS Open Data, format Terrarium)
-- Moteur 3D : MapLibre GL JS (inclus dans `web/vendor/`)
+- Moteur 3D : MapLibre GL JS (licence BSD, inclus dans `docs/vendor/`)
 
 Aucune clé API n'est nécessaire. Si une source en demandait une plus tard, elle irait dans un fichier `.env` (ignoré par git).
