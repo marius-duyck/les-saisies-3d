@@ -5,19 +5,49 @@ const SEEN = 'cartes-vues';
 const SEEN_MAX = 1200;
 const isTile = (u) => u.hostname === 'data.geopf.fr' || (u.hostname === 's3.amazonaws.com' && u.pathname.startsWith('/elevation-tiles-prod/'));
 
+const MANIFEST = '__fichiers';
+
+// Nouvelle version : on reprend de l'ancienne les fichiers inchangés, on télécharge les autres
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
+    const files = self.PRECACHE.files;
     const c = await caches.open(APP);
-    await c.addAll(self.PRECACHE.files.map((f) => new Request(f, { cache: 'reload' })));
+    const oldName = (await caches.keys()).filter((k) => k.startsWith('app-') && k !== APP).pop();
+    const old = oldName && (await caches.open(oldName));
+    const known = old ? await (await old.match(MANIFEST))?.json() : null;
+    await Promise.all(Object.entries(files).map(async ([f, hash]) => {
+      const same = known?.[f] === hash && (await old.match(f, { ignoreVary: true }));
+      const r = same || (await fetch(f, { cache: 'reload' }));
+      if (!r.ok) throw new Error(f + ' ' + r.status);
+      await c.put(f, r);
+    }));
+    await c.put(MANIFEST, new Response(JSON.stringify(files)));
     await self.skipWaiting();
   })());
 });
+
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith('app-') && k !== APP) await caches.delete(k);
+    const old = (await caches.keys()).filter((k) => k.startsWith('app-') && k !== APP);
+    await Promise.all(old.map((k) => caches.delete(k)));
     await self.clients.claim();
+    if (old.length) refreshPages(); // sans attendre : la page rechargée a besoin que l'activation soit finie
   })());
 });
+
+// Les pages ouvertes affichent encore l'ancienne version. Les récentes savent se recharger
+// au bon moment ; celles qui ne répondent pas (anciennes versions) sont rechargées d'ici.
+async function refreshPages() {
+  for (const page of await self.clients.matchAll({ type: 'window' })) {
+    const handled = await new Promise((res) => {
+      const ch = new MessageChannel();
+      ch.port1.onmessage = () => res(true);
+      page.postMessage({ type: 'nouvelle-version' }, [ch.port2]);
+      setTimeout(() => res(false), 1500);
+    });
+    if (!handled) await page.navigate(page.url).catch(() => {});
+  }
+}
 
 let puts = 0;
 async function tile(req) {

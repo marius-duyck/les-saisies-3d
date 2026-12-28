@@ -329,6 +329,7 @@ body.sun-on #gpsBtn { bottom: calc(var(--sun-h, 190px) + 60px); }
 .gps-dot i { display: none; position: absolute; left: 50%; top: -19px; margin-left: -8px; border: 8px solid transparent; border-top: 0; border-bottom: 13px solid #1666f0; } .gps-dot.dir i { display: block; }
 @keyframes gps { from { box-shadow: 0 2px 8px rgb(0 0 0 / .4), 0 0 0 0 rgb(22 102 240 / .55); } to { box-shadow: 0 2px 8px rgb(0 0 0 / .4), 0 0 0 22px rgb(22 102 240 / 0); } }
 #pickBanner, #loading { position: absolute; z-index: 7; left: calc(50% + var(--left) / 2); transform: translateX(-50%); background: #14171b; color: #fff; border-radius: 24px; padding: 13px 22px; font-weight: 550; box-shadow: var(--shadow); text-align: center; }
+#updateBtn { position: absolute; z-index: 7; bottom: 48px; left: calc(50% + var(--left) / 2); transform: translateX(-50%); box-shadow: var(--shadow); }
 #pickBanner { top: 80px; } #loading { bottom: 60px; transition: opacity .4s; } #loading.done { opacity: 0; pointer-events: none; }
 #flyBar { position: absolute; z-index: 5; left: calc(var(--left) + 16px); right: 16px; bottom: 44px; margin: 0 auto; max-width: 520px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 14px; padding: 14px 12px 16px 20px; }
 #flyBar .progress { margin-top: 8px; } #flyBar .icon-btn { grid-area: 1 / 2 / 3 / 3; } #flyStop .i { fill: currentColor; } .fly-step { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -394,6 +395,7 @@ body.sun-on #flyBar { bottom: calc(var(--sun-h, 190px) + 56px); }
   .sun-foot .row-switch { margin: 0; flex-basis: 100%; } .sun-foot > b { flex: none; } .sun-key { margin-top: 4px; }
   #flyBar, body.sun-on #flyBar { left: 8px; right: 8px; bottom: calc(var(--tabs) + 8px); z-index: 5; }
   #pickBanner { top: calc(var(--top) + 62px); width: max-content; max-width: calc(100vw - 100px); left: 12px; transform: none; } #loading { bottom: calc(var(--tabs) + 24px); white-space: nowrap; }
+  #updateBtn { bottom: calc(var(--tabs) + 80px); }
   .cam-marker { transform-origin: bottom; } .cam-pin { width: 28px; height: 28px; margin: 6px auto 0; } .cam-pin .i { width: 14px; height: 14px; }
   .maplibregl-ctrl-bottom-right { right: auto; left: 0; bottom: var(--tabs); padding: 0 12px 10px; max-width: calc(100vw - 80px); flex-direction: row; } .maplibregl-ctrl-scale { display: none; }
   body.sun-on .maplibregl-ctrl-bottom-right { bottom: calc(var(--tabs) + var(--sun-h, 230px) + 10px); }

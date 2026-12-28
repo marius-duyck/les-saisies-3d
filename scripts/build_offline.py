@@ -14,10 +14,12 @@ SKIP = {"sw.js", "precache.js", ".nojekyll", ".DS_Store"}
 
 def build():
     files = sorted(p for p in ROOT.rglob("*") if p.is_file() and p.name not in SKIP)
-    h = hashlib.sha256((ROOT / "sw.js").read_bytes())
-    for p in files:
-        h.update(p.relative_to(ROOT).as_posix().encode() + p.read_bytes())
-    names = ["./"] + [p.relative_to(ROOT).as_posix() for p in files if p.name != "index.html"]
+    # empreinte de chaque fichier : le téléphone ne retélécharge que ce qui a changé
+    names = {
+        "./" if p.name == "index.html" else p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()[:10]
+        for p in files
+    }
+    h = hashlib.sha256((ROOT / "sw.js").read_bytes() + json.dumps(names, sort_keys=True).encode())
     data = {"version": h.hexdigest()[:12], "files": names}
     (ROOT / "precache.js").write_text("self.PRECACHE = %s;\n" % json.dumps(data, ensure_ascii=False, indent=1), "utf-8")
     print("Hors connexion : version %s, %d fichiers" % (data["version"], len(names)))

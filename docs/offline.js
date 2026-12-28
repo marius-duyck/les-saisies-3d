@@ -30,6 +30,26 @@ export function initOffline({ meta, ortho, dem }) {
   if (!('serviceWorker' in navigator) || !window.isSecureContext || local) return void (box.hidden = true);
 
   const reg = navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready);
+
+  /* Mises à jour : immédiates si l'app vient d'être ouverte, sinon proposées pour ne rien interrompre */
+  let shownAt = performance.now(), touched = false, waiting = false;
+  addEventListener('pointerdown', () => (touched = true), { capture: true });
+  const reload = () => location.reload();
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data?.type !== 'nouvelle-version') return;
+    e.ports[0]?.postMessage('ok');
+    if (document.hidden || (!touched && performance.now() - shownAt < 30000)) return reload();
+    waiting = true;
+    $('#updateBtn').hidden = false;
+  });
+  $('#updateBtn').onclick = reload;
+  // une app installée reste souvent en mémoire : on vérifie aussi à chaque retour dessus
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return void (waiting && reload());
+    shownAt = performance.now();
+    touched = false;
+    reg.then((r) => r.update()).catch(() => {});
+  });
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const iOS = /iPhone|iPad/.test(navigator.userAgent);
   const urls = [...tilesFor(ortho, meta.bbox, 16), ...tilesFor(dem, meta.bbox, 14)];
