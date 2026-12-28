@@ -164,22 +164,8 @@
 
       <section>
         <h2>Soleil et ombre</h2>
-        <label class="chk"><input type="checkbox" id="sunOn" /> Simuler le soleil et les ombres du relief</label>
-        <div id="sunCtrls" class="off">
-          <div class="sun-row">
-            <input type="date" id="sunDate" />
-            <button id="sunNow" class="ghost small">Maintenant</button>
-          </div>
-          <div class="sun-row">
-            <button id="sunPlay" class="icon-btn" title="Faire défiler la journée">▶</button>
-            <input type="range" id="sunTime" min="420" max="1140" step="5" />
-            <output id="sunTimeVal">12:00</output>
-          </div>
-          <p class="hint" id="sunInfo"></p>
-          <label class="chk top"><input type="checkbox" id="sunPistes" /> Colorer les pistes : <span class="sun-key"><i class="s"></i>soleil <i class="o"></i>ombre</span></label>
-          <p class="hint" id="sunStatus"></p>
-        </div>
-        <p class="hint">La fiche de chaque piste indique aussi ses heures d'ensoleillement pour la date choisie.</p>
+        <button id="sunOpen" class="ghost wide">☀️ Voir les versants au soleil</button>
+        <p class="hint">Choisis une date et une heure : le relief montre les versants éclairés. La fiche de chaque piste indique aussi ses heures de soleil.</p>
       </section>
      </div>
     </div>
@@ -190,6 +176,33 @@
     <div id="infoBody"></div>
   </article>
 
+  <button id="sunToggle" aria-pressed="false" title="Voir quels versants sont au soleil">☀️ Soleil</button>
+  <section id="sunBar" class="card" aria-label="Simulation du soleil" hidden>
+    <div id="sunDial"></div>
+    <div class="sun-main">
+      <div class="sun-top">
+        <output id="sunTimeVal" class="sun-clock"></output>
+        <div class="sun-txt"><b id="sunDayTxt"></b><span id="sunInfo"></span></div>
+        <div class="sun-date">
+          <button id="sunPrev" class="icon-btn" title="Jour précédent" aria-label="Jour précédent">‹</button>
+          <input type="date" id="sunDate" aria-label="Date" />
+          <button id="sunNext" class="icon-btn" title="Jour suivant" aria-label="Jour suivant">›</button>
+          <button id="sunNow" class="ghost small">Maintenant</button>
+        </div>
+      </div>
+      <div class="sun-line">
+        <button id="sunPlay" class="icon-btn" title="Faire défiler la journée" aria-label="Faire défiler la journée">▶</button>
+        <div class="sun-slide"><input type="range" id="sunTime" step="5" aria-label="Heure" /><div id="sunTicks"></div></div>
+      </div>
+      <div class="sun-foot">
+        <span class="sun-key"><i class="full"></i>plein soleil <i class="low"></i>rasant <i class="shade"></i>ombre</span>
+        <b id="sunStatus"></b>
+        <label class="chk"><input type="checkbox" id="sunPistes" /> Colorer les pistes</label>
+      </div>
+      <p class="sun-tip">Clique sur un versant pour connaître ses heures de soleil.</p>
+    </div>
+    <button id="sunClose" class="icon-btn" title="Fermer" aria-label="Fermer la simulation du soleil">×</button>
+  </section>
   <div id="pickBanner" hidden></div>
   <div id="dropZone">Dépose ton fichier GPX pour l'afficher</div>
   <div id="flyBar" class="card" hidden>

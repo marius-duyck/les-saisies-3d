@@ -295,21 +295,69 @@ a.btn-link:hover { border-color: var(--accent); }
 a.btn-link.block { display: block; color: var(--warn-fg); border-color: color-mix(in srgb, var(--warn-fg) 30%, transparent); background: var(--warn-bg); }
 
 /* ---------- Soleil ---------- */
-#sunCtrls { margin-top: 8px; transition: opacity .2s; }
-#sunCtrls.off { opacity: .55; }
-.sun-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-.sun-row input[type="date"] { flex: 1; padding: 7px 8px; border-radius: 9px; border: 1px solid var(--line); font: inherit; font-size: 13px; background: var(--surface); }
-.sun-row input[type="range"] { flex: 1; }
-.sun-row output { font-weight: 700; font-variant-numeric: tabular-nums; width: 42px; text-align: right; }
+#sunToggle {
+  position: absolute; top: 14px; left: 334px; z-index: 2; border: 0; border-radius: 999px; padding: 9px 16px; cursor: pointer;
+  background: var(--bg); color: var(--fg); font: inherit; font-size: 14px; font-weight: 600; box-shadow: var(--shadow); backdrop-filter: blur(14px);
+}
+#sunToggle:hover { background: var(--surface); }
+#sunToggle.on { background: #ffc93c; color: #3d2a00; }
+#panel.collapsed ~ #sunToggle { left: 60px; }
+#sunBar {
+  position: absolute; left: 334px; right: 12px; bottom: 60px; margin: 0 auto; max-width: 800px; z-index: 3;
+  display: flex; align-items: center; gap: 14px; padding: 12px 46px 12px 14px;
+}
+#panel.collapsed ~ #sunBar { left: 60px; }
+#sunClose { position: absolute; top: 10px; right: 10px; }
+#sunDial { width: 104px; height: 104px; flex: none; }
+#sunDial text { font-size: 10px; font-weight: 700; text-anchor: middle; fill: var(--muted); }
+#sunDial .ring { fill: rgb(var(--ink) / 0.05); stroke: rgb(var(--ink) / 0.25); }
+#sunDial .arc { fill: none; stroke: #f59e0b; stroke-width: 2; opacity: .55; }
+#sunDial .ray { stroke: #f59e0b; stroke-width: 2; stroke-dasharray: 3 2.5; }
+#sunDial .sun { fill: #ffc93c; stroke: #e08700; stroke-width: 1.5; }
+#sunDial .me { fill: var(--fg); }
+.sun-main { flex: 1; min-width: 0; }
+.sun-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sun-clock { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; min-width: 84px; }
+.sun-txt { display: flex; flex-direction: column; font-size: 13px; flex: 1 1 150px; min-width: 0; }
+.sun-txt b::first-letter { text-transform: uppercase; }
+.sun-txt span { color: var(--muted); }
+.sun-date { display: flex; align-items: center; gap: 5px; }
+.sun-date input { padding: 6px 7px; border-radius: 9px; border: 1px solid var(--line); font: inherit; font-size: 13px; background: var(--surface); color: var(--fg); }
 button.ghost.small { padding: 7px 10px; font-size: 12px; }
-.sun-key { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
-.sun-key i { width: 14px; height: 4px; border-radius: 2px; display: inline-block; margin-left: 4px; }
-.sun-key i.s { background: #ffc400; } .sun-key i.o { background: #3730a3; }
+.sun-line { display: flex; align-items: flex-start; gap: 12px; margin-top: 10px; }
+.sun-slide { flex: 1; min-width: 0; }
+#sunTime {
+  appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 12px; margin: 9px 0 0; border-radius: 6px; cursor: pointer;
+  background: linear-gradient(90deg, #1e2a5e 0 var(--rise), #f59e0b calc(var(--rise) + 3%), #ffd75e 50%, #f59e0b calc(var(--set) - 3%), #1e2a5e var(--set) 100%);
+}
+#sunTime::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 5px solid #f59e0b; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+#sunTime::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 5px solid #f59e0b; }
+#sunTicks { position: relative; height: 14px; margin: 8px 12px 0; font-size: 11px; color: var(--muted); }
+#sunTicks span { position: absolute; transform: translateX(-50%); }
+.sun-foot { display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap; font-size: 13px; margin-top: 6px; }
+.sun-foot .chk { margin: 0 0 0 auto; font-size: 13px; }
+.sun-key { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+.sun-key i { width: 14px; height: 14px; border-radius: 4px; margin-left: 5px; }
+.sun-key i:first-child { margin-left: 0; }
+.sun-key .full { background: #ffd23f; } .sun-key .low { background: #d9823a; } .sun-key .shade { background: #1e2a5e; }
+.sun-tip { margin: 5px 0 0; font-size: 12px; color: var(--muted); }
+#sunBar:not([hidden]) ~ #flyBar { bottom: 242px; }
+body.sun-on #info { max-height: calc(100vh - 266px); overflow-y: auto; }
+.spot { font-size: 13px; font-weight: 400; min-width: 220px; line-height: 1.4; }
+.spot > b { display: block; font-size: 15px; }
+.spot small { display: block; color: var(--muted); }
+.spot p { margin: 6px 0; }
+.spot-now { display: inline-block; padding: 2px 9px; border-radius: 999px; font-weight: 600; }
+.spot-now.soleil { background: #ffd23f; color: #3d2a00; }
+.spot-now.rasant { background: #f3b27a; color: #3d2000; }
+.spot-now.ombre { background: #1e2a5e; color: #fff; }
+.spot-popup .maplibregl-popup-content { padding: 12px 14px; border-radius: 12px; }
 .sunday { margin-top: 10px; }
 .sunbar-title { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
 .sunbar-title small { font-weight: 400; color: var(--muted); }
-.sunbar { display: flex; gap: 2px; height: 14px; }
+.sunbar { position: relative; display: flex; gap: 2px; height: 14px; }
 .sunbar i { flex: 1; border-radius: 3px; background: color-mix(in srgb, #ffc400 calc(var(--v) * 100%), #3730a3); }
+.sunbar-now { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--fg); box-shadow: 0 0 0 1.5px var(--card-solid); }
 .sunbar-axis { position: relative; height: 14px; font-size: 10px; color: var(--muted); }
 .sunbar-axis span { position: absolute; top: 2px; transform: translateX(-2px); }
 
@@ -414,4 +462,13 @@ body.dropping #dropZone { display: grid; }
 .vmax-pin {
   background: #dc2626; color: #fff; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap;
   box-shadow: 0 2px 6px rgba(0,0,0,.35); border: 2px solid #fff;
+}
+
+@media (max-width: 760px) {
+  #sunToggle, #panel.collapsed ~ #sunToggle { left: auto; right: 56px; }
+  #sunBar, #panel.collapsed ~ #sunBar { left: 12px; }
+  #sunDial, .sun-tip { display: none; }
+}
+@media (max-width: 1200px) {
+  body.sun-on #info { max-height: calc(100vh - 318px); }
 }

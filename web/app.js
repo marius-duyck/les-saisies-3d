@@ -196,7 +196,7 @@ const exag = $('#exag');
 function panelPadding() {
   const left = $('#panel').classList.contains('collapsed') ? 60 : 340;
   const right = $('#info').hidden ? 60 : 390;
-  return { top: 60, bottom: 50, left, right };
+  return { top: 60, bottom: sun?.isOn() ? 190 : 50, left, right };
 }
 
 function flyToBounds(bounds, opts = {}) {
@@ -439,7 +439,11 @@ map.on('click', (e) => {
   const f = featureAt(e.point);
   if (journee?.handleMapClick(e)) return;
   if (route?.handleMapClick(e, f)) return;
-  if (!f) return clearSelection();
+  if (!f) {
+    clearSelection();
+    sun?.handleMapClick(e);
+    return;
+  }
   if (f.source === 'lifts') select('lift', f.properties.id);
   else select('piste', f.properties.group);
 });
@@ -537,4 +541,4 @@ $('#info').addEventListener('click', (e) => {
 });
 
 // Accès console pour le débogage
-window.__app = { map, select, overview, route, gpx, journee };
+window.__app = { map, select, overview, route, gpx, journee, sun };

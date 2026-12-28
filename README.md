@@ -9,7 +9,8 @@ Carte 3D du domaine skiable de l'Espace Diamant (Les Saisies, Bisanne 1500, Haut
 
 - **Webcams** : les 10 webcams officielles de lessaisies.com placées sur la carte ; au clic, le direct s'affiche avec le lecteur officiel (Trinum / Skaping) et un lien vers la page officielle.
 
-- **Météo** : prévisions 7 jours au sommet (Mont Bisanne, 2 000 m) et en bas (Hauteluce, 1 150 m) : températures, vent, neige fraîche, isotherme 0 °C ; lien vers le bulletin d'avalanche (BERA) du Beaufortain ; simulation du soleil (date et heure) avec ombres portées du relief, pistes colorées soleil / ombre et heures d'ensoleillement de chaque piste.
+- **Soleil** : bouton « ☀️ Soleil » sur la carte. Pour une date et une heure, le relief montre les versants éclairés (doré = plein soleil, orangé = rasant, bleu = ombre), avec lecture de la journée, boussole du soleil et part des pistes au soleil. Un clic sur un versant donne son orientation et ses heures de soleil. Les montagnes sont prises en compte jusqu'à environ 35 km ; pas les arbres, les bâtiments ni les nuages.
+- **Météo** : prévisions 7 jours au sommet (Mont Bisanne, 2 000 m) et en bas (Hauteluce, 1 150 m) : températures, vent, neige fraîche, isotherme 0 °C ; lien vers le bulletin d'avalanche (BERA) du Beaufortain.
 
 - **Ma journée** : programme de la journée (pistes et remontées dans l'ordre, tracé avec les liaisons), pistes favorites, point de rendez-vous partageable (message avec lien OpenStreetMap), import d'une trace GPX (descentes, remontées reconnues, vitesse max, dénivelés). Une journée d'exemple est fournie.
 - **Mode sombre** : bouton ☾ en haut du panneau.
