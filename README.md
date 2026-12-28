@@ -1,5 +1,7 @@
 # Les Saisies 3D — Espace Diamant
 
+**App en ligne : https://marius-duyck.github.io/les-saisies-3d/**
+
 Carte 3D du domaine skiable de l'Espace Diamant (Les Saisies, Bisanne 1500, Hauteluce, Crest-Voland/Cohennoz, Notre-Dame-de-Bellecombe, Flumet, Praz-sur-Arly) : vrai relief, pistes colorées par difficulté, remontées, fiche de chaque piste.
 
 ## Fonctionnalités
@@ -21,7 +23,7 @@ Favoris, programme et rendez-vous sont gardés dans le navigateur.
 
 ## Sur le téléphone, pour les pistes
 
-1. Ouvrir l'adresse de l'app dans Safari (iPhone) ou Chrome (Android).
+1. Ouvrir https://marius-duyck.github.io/les-saisies-3d/ dans Safari (iPhone) ou Chrome (Android).
 2. L'ajouter à l'écran d'accueil, puis l'ouvrir depuis son icône.
 3. En Wi-Fi, onglet **Carte**, tout en bas : **Télécharger le domaine**.
 
