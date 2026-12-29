@@ -14,8 +14,8 @@ export const DRAG_TYPES = ['platter', 't-bar', 'j-bar', 'drag_lift', 'rope_tow',
 
 export const $ = (s) => document.querySelector(s);
 export const norm = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-export const fmtLen = (m) => (m >= 1000 ? (m / 1000).toFixed(m >= 10000 ? 0 : 1).replace('.', ',') + ' km' : Math.round(m) + ' m');
-export const fmtAlt = (m) => (m == null ? '–' : Math.round(m).toLocaleString('fr-FR') + ' m');
+export const fmtLen = (m) => (m >= 1000 ? (m / 1000).toFixed(m >= 10000 ? 0 : 1).replace('.', ',') + '\u00a0km' : Math.round(m) + '\u00a0m');
+export const fmtAlt = (m) => (m == null ? '–' : Math.round(m).toLocaleString('fr-FR') + '\u00a0m');
 export const fmtDur = (s) => {
   const m = Math.max(1, Math.round(s / 60));
   return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0');
@@ -74,6 +74,8 @@ export function makeSearch(input, list, index, onPick) {
           .map((it, i) =>
             it.kind === 'piste'
               ? `<li data-i="${i}" class="${i === active ? 'active' : ''}"><span class="dot" style="--c:${DIFF[it.diff]?.css}"></span>${esc(it.name)}<small>${esc(it.where)}</small></li>`
+              : it.kind === 'resto'
+              ? `<li data-i="${i}" class="${i === active ? 'active' : ''}">${ico('utensils', 'sm')}${esc(it.name)}<small>${esc(it.where)}</small></li>`
               : `<li data-i="${i}" class="${i === active ? 'active' : ''}"><span class="dot lift"></span>${esc(it.label)} ${esc(it.name)}<small>${esc(it.where)}</small></li>`
           )
           .join('')
@@ -113,4 +115,4 @@ export function makeSearch(input, list, index, onPick) {
   input.addEventListener('blur', () => setTimeout(() => (list.hidden = true), 150));
 }
 
-export const itemLabel = (it) => (it.kind === 'piste' ? it.name : `${it.label} ${it.name}`);
+export const itemLabel = (it) => (it.kind !== 'lift' ? it.name : `${it.label} ${it.name}`);

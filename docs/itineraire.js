@@ -517,7 +517,14 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
     return true;
   }
 
+  function setPoint(which, lng, lat, label) {
+    const n = nearestNode(G, [lng, lat], 500);
+    if (n < 0) return showMessage(`${label} est trop loin des pistes pour calculer un itinéraire.`);
+    setEndpoint(which, { kind: 'node', node: n, label });
+  }
+
   return {
+    setPoint,
     setFromPosition,
     showProgram,
     handleMapClick,

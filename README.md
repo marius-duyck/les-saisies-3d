@@ -11,6 +11,7 @@ Carte 3D du domaine skiable de l'Espace Diamant (Les Saisies, Bisanne 1500, Haut
 
 - **Webcams** : les 10 webcams officielles de lessaisies.com placées sur la carte ; au clic, le direct s'affiche avec le lecteur officiel (Trinum / Skaping) et un lien vers la page officielle.
 
+- **Restaurants** : une cinquantaine d'adresses sur les pistes ou à leur pied, avec horaires du jour, téléphone, accès et itinéraire. Les horaires viennent des fiches des offices de tourisme ; quand ils ne sont pas publiés, l'app le dit.
 - **Soleil** : bouton soleil sur la carte. Pour une date et une heure, le relief montre les versants éclairés (doré = plein soleil, orangé = rasant, bleu = ombre), avec lecture de la journée, boussole du soleil et part des pistes au soleil. Un clic sur un versant donne son orientation et ses heures de soleil. Les montagnes sont prises en compte jusqu'à environ 35 km ; pas les arbres, les bâtiments ni les nuages.
 - **Météo** : prévisions 7 jours au sommet (Mont Bisanne, 2 000 m) et en bas (Hauteluce, 1 150 m) : températures, vent, neige fraîche, isotherme 0 °C ; lien vers le bulletin d'avalanche (BERA) du Beaufortain.
 
@@ -46,6 +47,12 @@ python3 scripts/update_data.py
 
 Le script télécharge les données OpenSkiMap (environ 300 Mo lus en flux, rien n'est gardé à part le domaine), ne garde que l'Espace Diamant et écrit le résultat dans `docs/data/`.
 
+Restaurants et horaires (à refaire en début de saison, 15 à 25 min) :
+
+```
+python3 scripts/update_restaurants.py
+```
+
 ## Mettre en ligne une modification
 
 Le dossier `docs/` est le site publié par GitHub Pages. Après une modification :
@@ -58,6 +65,7 @@ puis commit et push. Les téléphones prennent la nouvelle version à l'ouvertur
 
 ## Sources (gratuites, sans clé API)
 
+- Restaurants : fiches des offices de tourisme des Saisies et du Val d'Arly (informations pratiques, avec lien vers chaque fiche), et OpenStreetMap
 - Webcams : lecteurs officiels intégrés par lessaisies.com (webcam-hd.com / Trinum et Skaping). La liste et les positions sont dans `docs/data/webcams.json` (à modifier à la main si la station change ses webcams).
 
 - Pistes et remontées : [OpenSkiMap](https://openskimap.org), © contributeurs [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL)

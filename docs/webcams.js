@@ -3,7 +3,7 @@ import { ico, $, esc, fmtAlt } from './util.js';
 
 const CAM_SVG = ico('video');
 
-export async function initWebcams({ map, flyToBounds }) {
+export async function initWebcams({ map, flyToBounds, before }) {
   const { webcams } = await fetch('data/webcams.json').then((r) => r.json());
   const markers = new Map();
   let current = null;
@@ -40,6 +40,7 @@ export async function initWebcams({ map, flyToBounds }) {
   function open(id, { fly = false } = {}) {
     const cam = webcams.find((c) => c.id === id);
     if (!cam) return;
+    before?.();
     current = id;
     for (const [k, m] of markers) m.getElement().classList.toggle('on', k === id);
     const info = $('#info');

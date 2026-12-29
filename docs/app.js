@@ -11,11 +11,14 @@ import { initJournee } from './journee.js';
 import { initGps } from './gps.js';
 import { initOffline } from './offline.js';
 import { initWinter, winterSupported } from './winter.js';
+import { initGlass } from './glass.js';
+import { initRestos } from './restos.js';
 
 let cams = null;
 let route = null;
 let journee = null;
 let sun = null;
+let onInfoClose = null; // à faire quand la fiche affichée se ferme
 
 const IGN = (layer, fmt) =>
   `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}` +
@@ -404,6 +407,7 @@ const routeButtons = (kind, id) => {
 const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
 
 function select(kind, id, { fly = false } = {}) {
+  closeInfo();
   cams?.close();
   if (isPhone()) $('#panel').classList.add('collapsed');
   if (kind === 'piste') {
@@ -482,10 +486,16 @@ function select(kind, id, { fly = false } = {}) {
   }
 }
 
+function closeInfo() {
+  onInfoClose?.();
+  onInfoClose = null;
+}
+
 function clearSelection() {
   $('#info').hidden = true;
   $('#infoBody').innerHTML = '';
   cams?.close();
+  closeInfo();
   for (const l of ['sel-glow', 'sel-case']) map.setFilter(l, ['==', ['get', 'group'], '']);
   map.setFilter('sel-line', ['==', ['get', 'group'], '']);
   map.setFilter('sel-glow-lift', ['==', ['get', 'id'], '']);
@@ -545,10 +555,12 @@ for (const f of lifts.features) {
 }
 index.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 
-makeSearch($('#search'), $('#results'), index, (it) => select(it.kind, it.id, { fly: true }));
-
 /* ---------- Webcams ---------- */
-cams = await initWebcams({ map, flyToBounds });
+cams = await initWebcams({ map, flyToBounds, before: clearSelection });
+
+/* ---------- Restaurants ---------- */
+const restos = await initRestos({ map, flyToBounds, clearSelection, route: () => route, setOnClose: (f) => (onInfoClose = f) });
+makeSearch($('#search'), $('#results'), [...index, ...restos.items], (it) => (it.kind === 'resto' ? restos.open(it.id, { fly: true }) : select(it.kind, it.id, { fly: true })));
 
 /* ---------- Météo et soleil ---------- */
 const meteo = initMeteo();
@@ -572,6 +584,11 @@ function showTab(t) {
   $('#tab-route').hidden = t !== 'route';
   $('#tab-meteo').hidden = t !== 'meteo';
   $('#tab-journee').hidden = t !== 'journee';
+  const tabs = $('#tabs');
+  tabs.style.setProperty('--n', ['carte', 'route', 'meteo', 'journee'].indexOf(t));
+  tabs.classList.remove('moving');
+  void tabs.offsetWidth; // relance l'animation de la goutte
+  tabs.classList.add('moving');
   $('#panelTitle').textContent = { carte: 'Les Saisies', route: 'Itinéraire', meteo: 'Météo', journee: 'Ma journée' }[t];
   $('#panel').classList.remove('collapsed');
   if (isPhone() && !$('#info').hidden) clearSelection();
@@ -588,7 +605,7 @@ const gps = initGps({ map, pistes, lifts, route, showTab, isPhone });
 initOffline({ meta, ortho: IGN('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'), dem: TERRARIUM });
 // ces actions se regardent sur la carte : on referme le volet
 $('#panel').addEventListener('click', (e) => {
-  if (isPhone() && e.target.closest('#overview, #sunOpen, .pick, #rdvPlace, #rFly, .steps li, #camList li')) $('#panel').classList.add('collapsed');
+  if (isPhone() && e.target.closest('#overview, #sunOpen, .pick, #rdvPlace, #rFly, .steps li, #camList li, #restoList li')) $('#panel').classList.add('collapsed');
 });
 
 /* ---------- Thème clair / sombre ---------- */
@@ -629,6 +646,8 @@ $('#info').addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.matches('li[tabindex], label[tabindex]')) e.target.click();
 });
+
+initGlass(map);
 
 // Accès console pour le débogage
 window.__app = { map, select, overview, route, gpx, journee, sun };
