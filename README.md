@@ -62,7 +62,7 @@ python3 scripts/update_restaurants.py
 
 ## Ouvertures en direct
 
-`scripts/live_status.py` lit le bulletin public et produit `live.json`, déposé sur la branche `live`. `scripts/live.yml` est la tâche GitHub qui le refait toutes les 10 min en journée ; elle s'installe dans `.github/workflows/live.yml`. La correspondance entre les noms du bulletin et la carte est dans `docs/data/correspondance.json` (`scripts/match_live.py`).
+`scripts/live_status.py` lit le bulletin public et produit `live.json`, déposé sur la branche `live`. `.github/workflows/live.yml` est la tâche GitHub qui le refait toutes les 10 min en journée, de décembre à avril. La correspondance entre les noms du bulletin et la carte est dans `docs/data/correspondance.json` (`scripts/match_live.py`).
 
 ## Mettre en ligne une modification
 
