@@ -1,5 +1,5 @@
 self.PRECACHE = {
- "version": "48cad35cbd45",
+ "version": "f2d5078da11c",
  "files": {
   "app.js": "47b5adf673",
   "ciel.js": "bb4a0e4a01",
@@ -22,7 +22,7 @@ self.PRECACHE = {
   "icons/icon-180.png": "1eb951114c",
   "icons/icon-192.png": "b170598a2c",
   "icons/icon-512.png": "2f0a13795c",
-  "./": "e0cd0022e0",
+  "./": "d9b9ad99c3",
   "itineraire.js": "acd59c36bf",
   "journee.js": "b3276ed7fd",
   "live.js": "ed1698cedd",
@@ -30,7 +30,7 @@ self.PRECACHE = {
   "meteo.js": "255a27af58",
   "offline.js": "781505f8c4",
   "restos.js": "ed8d068ca2",
-  "retour.js": "d93a6d2667",
+  "retour.js": "94ec55121a",
   "routing.js": "bc3a20f347",
   "secours.js": "4bbb8a271f",
   "shadow-worker.js": "56743405e4",

@@ -4,7 +4,7 @@ import { latestDeparture, shortestPath, nearestNode } from './routing.js';
 import { parisNow, hhmm } from './live.js';
 
 const KEY = 'retour-v1';
-const DEFAULT = { lng: 6.54457, lat: 45.75212, name: 'Télésiège de la Légette' };
+const DEFAULT = { lng: 6.54623, lat: 45.75351, name: 'Bas de Franck Piccard (Skimium)' };
 const MARGIN = 15; // min de sécurité avant la vraie limite
 
 export function initRetour({ map, lifts, groups, live, route, gps, showTab }) {
@@ -14,12 +14,13 @@ export function initRetour({ map, lifts, groups, live, route, gps, showTab }) {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (s) ({ home = DEFAULT, alertOn = true } = s);
+    if (home.name === 'Télésiège de la Légette' && home.lng === 6.54457) home = DEFAULT; // ancien point par défaut
   } catch {}
-  const save = () => localStorage.setItem(KEY, JSON.stringify({ home, alertOn }));
+  const save = () => localStorage.setItem(KEY, JSON.stringify({ home: home === DEFAULT ? undefined : home, alertOn }));
 
   const el = document.createElement('div');
   el.className = 'home-pin';
-  el.innerHTML = ico('house');
+  el.innerHTML = ico('car');
   const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([home.lng, home.lat]).addTo(map);
   const homeNode = () => nearestNode(G, [home.lng, home.lat], 600);
 
