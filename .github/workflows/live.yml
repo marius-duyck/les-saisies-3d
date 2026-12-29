@@ -1,0 +1,27 @@
+name: Ouvertures en direct
+on:
+  schedule:
+    - cron: '3-59/10 7-16 * 12,1-4 *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: live
+  cancel-in-progress: true
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lire le bulletin et le publier
+        run: |
+          mkdir out
+          python3 scripts/live_status.py out/live.json
+          cd out
+          git init -q -b live
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add live.json
+          git commit -qm 'Bulletin du jour'
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" live
