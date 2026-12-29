@@ -10,7 +10,7 @@ export async function initSommets({ map, sun, gps }) {
   const add = () => {
     map.addSource('peaks', { type: 'geojson', data: { type: 'FeatureCollection', features: peaks.map(([n, x, y, z]) => ({ type: 'Feature', properties: { n: `${n.split(' / ')[0]}\n${z.toLocaleString('fr-FR')} m`, z }, geometry: { type: 'Point', coordinates: [x, y] } })) } });
     map.addLayer({ id: 'peaks', type: 'symbol', source: 'peaks', minzoom: 10.5,
-      layout: { 'text-field': ['concat', '▲\n', ['get', 'n']], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 10.5, 10, 15, 13], 'text-anchor': 'bottom', 'text-line-height': 1.1, 'symbol-sort-key': ['-', 0, ['get', 'z']], 'text-padding': 8 },
+      layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 10.5, 10, 15, 13], 'text-anchor': 'bottom', 'text-line-height': 1.1, 'symbol-sort-key': ['-', 0, ['get', 'z']], 'text-padding': 8 },
       paint: { 'text-color': '#22405f', 'text-halo-color': 'rgba(255,255,255,.9)', 'text-halo-width': 1.8 } }, 'piste-labels');
   };
   map.isStyleLoaded() ? add() : map.once('load', add);

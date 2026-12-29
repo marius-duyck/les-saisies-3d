@@ -1,7 +1,7 @@
 self.PRECACHE = {
- "version": "54780523b70d",
+ "version": "48cad35cbd45",
  "files": {
-  "app.js": "41ad6643a9",
+  "app.js": "47b5adf673",
   "ciel.js": "bb4a0e4a01",
   "conseils.js": "858fe138a8",
   "data/correspondance.json": "6b86e3b83a",
@@ -30,11 +30,11 @@ self.PRECACHE = {
   "meteo.js": "255a27af58",
   "offline.js": "781505f8c4",
   "restos.js": "ed8d068ca2",
-  "retour.js": "85169393f3",
+  "retour.js": "d93a6d2667",
   "routing.js": "bc3a20f347",
   "secours.js": "4bbb8a271f",
   "shadow-worker.js": "56743405e4",
-  "sommets.js": "d8020b0790",
+  "sommets.js": "d6fc22757a",
   "style.css": "568592101d",
   "sun.js": "b368440cb6",
   "util.js": "82ce192f30",

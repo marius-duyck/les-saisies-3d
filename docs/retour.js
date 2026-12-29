@@ -7,8 +7,9 @@ const KEY = 'retour-v1';
 const DEFAULT = { lng: 6.54457, lat: 45.75212, name: 'Télésiège de la Légette' };
 const MARGIN = 15; // min de sécurité avant la vraie limite
 
-export function initRetour({ map, lifts, live, route, gps, showTab }) {
+export function initRetour({ map, lifts, groups, live, route, gps, showTab }) {
   const G = route.graph;
+  const names = new Map([...groups].map(([g, f]) => [g, f[0].properties.name]));
   let home = DEFAULT, alertOn = true, warned = 0;
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -33,7 +34,12 @@ export function initRetour({ map, lifts, live, route, gps, showTab }) {
     const t0 = day ? now : 9.5 * 3600;
     const last = latestDeparture(G, from, to, t0, { closing, avoid });
     const path = shortestPath(G, from, to, { avoid, ...(day ? { closing, t0 } : {}) });
-    if (!last || !path) return { from, to, late: day && !!shortestPath(G, from, to, { avoid }), path: shortestPath(G, from, to, { avoid }) || shortestPath(G, from, to) };
+    if (!last || !path) {
+      const open = shortestPath(G, from, to, { avoid }), usual = open || shortestPath(G, from, to);
+      const shut = open || !usual ? [] : [...new Set(usual.filter((e) => (e.kind === 'lift' ? avoid.lifts.has(e.li) : e.kind === 'piste' && avoid.groups.has(e.group)))
+        .map((e) => (e.kind === 'lift' ? lifts.features[e.li].properties.name : names.get(e.group))).filter(Boolean).flatMap((n) => n.split(', ')))];
+      return { from, to, late: day && !!open, blocked: !open && !!usual, shut, path: usual };
+    }
     // la remontée qui fixe la limite : celle où il reste le moins de marge au dernier départ
     let t = last.at, tight = null;
     for (const e of last.path) {
@@ -50,7 +56,8 @@ export function initRetour({ map, lifts, live, route, gps, showTab }) {
     if (p.error) return p.error;
     if (p.here) return 'Tu es arrivé à ton point de retour.';
     if (p.late) return "D'après les horaires, il est trop tard pour rentrer à skis par les remontées. Renseigne-toi auprès des pisteurs ou prends une navette.";
-    if (!p.last) return "Pas de retour possible à skis avec ce qui est ouvert.";
+    if (p.blocked) return `En ce moment, impossible de rentrer à skis avec ce qui est ouvert${p.shut.length ? `. Fermé sur le trajet habituel : ${p.shut.slice(0, 4).join(', ')}` : ''}. Demande aux pisteurs ou prends une navette.`;
+    if (!p.last) return 'Aucun trajet à skis entre ici et ton point de retour.';
     const lift = p.tight && lifts.features[p.tight.li].properties;
     return `Pars au plus tard à ${hhmm(p.last - MARGIN)}${lift ? `, le ${lift.liftLabel.toLowerCase()} ${lift.name} ferme à ${hhmm(p.tight.close / 60)}` : ', aucune remontée à prendre'}.${p.today ? '' : ' Calculé avec des horaires habituels, à vérifier sur place.'}`;
   }
@@ -61,7 +68,7 @@ export function initRetour({ map, lifts, live, route, gps, showTab }) {
     const p = plan(pos);
     showTab('route');
     if (!p.path) return route.message(text(p));
-    route.showPath({ path: p.path, from: p.from, to: p.to, fromLabel: 'Ma position', toLabel: home.name, note: p.late ? '' : text(p), warn: p.late ? [text(p)] : [] });
+    route.showPath({ path: p.path, from: p.from, to: p.to, fromLabel: 'Ma position', toLabel: home.name, note: p.last ? text(p) : '', warn: p.last ? [] : [text(p)] });
   }
   $('#homeBtn').onclick = go;
   $('#homeGo').onclick = go;
@@ -72,10 +79,11 @@ export function initRetour({ map, lifts, live, route, gps, showTab }) {
     const bar = $('#lateBar');
     if (!alertOn || !pos) return void (bar.hidden = true);
     const p = plan(pos);
-    if (!p.day && !p.late) return void (bar.hidden = true);
-    const left = p.late ? -1 : p.last - MARGIN - parisNow().min;
+    const stuck = p.blocked && parisNow().min >= 13 * 60 && parisNow().min < 18 * 60;
+    if (!p.day && !p.late && !stuck) return void (bar.hidden = true);
+    const left = p.late || stuck ? -1 : p.last - MARGIN - parisNow().min;
     if (p.here || p.error || left > 45) return void (bar.hidden = true);
-    $('#lateTxt').innerHTML = p.late ? '<b>Retour compromis</b><small>Les remontées nécessaires sont fermées</small>'
+    $('#lateTxt').innerHTML = stuck ? '<b>Retour bloqué</b><small>Pistes ou remontées fermées sur le trajet</small>' : p.late ? '<b>Retour compromis</b><small>Les remontées nécessaires sont fermées</small>'
       : `<b>${left > 0 ? `Rentre avant ${hhmm(p.last - MARGIN)}` : 'Rentre maintenant'}</b><small>${p.path ? `Trajet : ${fmtDur(p.path.reduce((a, e) => a + e.cost, 0))}` : left > 0 ? `il reste ${Math.round(left)} min` : 'dernier moment'}</small>`;
     bar.hidden = false;
     bar.classList.toggle('urgent', left <= 15);

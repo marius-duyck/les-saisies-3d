@@ -639,7 +639,7 @@ const gps = initGps({ map, pistes, lifts, route, showTab, isPhone, onFix: (p) =>
 const ready = map.isStyleLoaded() ? Promise.resolve() : new Promise((r) => map.once('load', r));
 await ready;
 faites = initFaites({ map, pistes, groups, setDim });
-retour = initRetour({ map, lifts, live, route, gps, showTab });
+retour = initRetour({ map, lifts, groups, live, route, gps, showTab });
 const secours = await initSecours({ map, gps });
 const film = initFilm({ map, gpx });
 gpx.onLoad((A) => A.sample || faites.fromTrack(A)); // la trace d'exemple ne compte pas
