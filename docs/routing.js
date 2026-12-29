@@ -165,7 +165,9 @@ export function nearestNode(G, lngLat, maxDist = 400) {
 
 /**
  * Plus court chemin (en temps). opts.allowed : difficultés autorisées,
- * opts.noDrag : éviter les téléskis, opts.onlyGroup : rester sur une piste donnée.
+ * opts.noDrag : éviter les téléskis, opts.onlyGroup : rester sur une piste donnée,
+ * opts.avoid : { lifts, groups } fermés, opts.t0 et opts.closing : heure de départ (s) et
+ * heures de fermeture, pour ne garder que les trajets encore faisables.
  */
 export function shortestPath(G, from, to, opts = {}) {
   if (from === to) return [];
@@ -183,9 +185,13 @@ export function shortestPath(G, from, to, opts = {}) {
       if (e.kind === 'piste') {
         if (opts.onlyGroup && e.group !== opts.onlyGroup) continue;
         if (!opts.onlyGroup && opts.allowed && !opts.allowed.has(e.diff) && e.diff !== 'inconnue') continue;
+        if (!opts.onlyGroup && opts.avoid?.groups.has(e.group)) continue;
+        if (opts.closing && opts.t0 + d > (opts.closing.groups.get(e.group) ?? opts.closing.end)) continue;
       } else if (e.kind === 'lift') {
         if (opts.onlyGroup) continue;
         if (opts.noDrag && e.drag) continue;
+        if (opts.avoid?.lifts.has(e.li)) continue;
+        if (opts.closing && opts.t0 + d > (opts.closing.lifts.get(e.li) ?? opts.closing.end)) continue;
       }
       const nd = d + e.cost;
       if (nd < dist[e.to]) {
@@ -212,4 +218,17 @@ export function groupEnds(G, pistes, group) {
     if (bottom < 0 || G.nodes[b][2] < G.nodes[bottom][2]) bottom = b;
   });
   return { top, bottom };
+}
+
+/** Dernière heure de départ (s) qui permet encore d'arriver, et le trajet correspondant. */
+export function latestDeparture(G, from, to, now, opts) {
+  const at = (t0) => shortestPath(G, from, to, { ...opts, t0 });
+  let best = at(now);
+  if (!best) return null;
+  let lo = now, hi = Math.max(now, opts.closing.end);
+  while (hi - lo > 60) {
+    const mid = (lo + hi) / 2, p = at(mid);
+    if (p) { lo = mid; best = p; } else hi = mid;
+  }
+  return { at: lo, path: best };
 }

@@ -3,7 +3,7 @@ import { $, esc, fmtLen, hav, DIFF } from './util.js';
 
 const FAR = 1500; // m : au-delà, on considère qu'on n'est pas sur le domaine
 
-export function initGps({ map, pistes, lifts, route, showTab, isPhone }) {
+export function initGps({ map, pistes, lifts, route, showTab, isPhone, onFix }) {
   let watch = null, follow = false, last = null, heading = null, first = false;
 
   const el = document.createElement('div');
@@ -80,7 +80,10 @@ export function initGps({ map, pistes, lifts, route, showTab, isPhone }) {
   function onPos({ coords }) {
     const lng = coords.longitude, lat = coords.latitude;
     const n = nearest(lng, lat);
-    last = { lng, lat, z: n.d < 400 ? n.z : coords.altitude };
+    last = { lng, lat, z: n.d < 400 ? n.z : coords.altitude, acc: coords.accuracy, t: Date.now(), far: n.d > FAR };
+    problem = '';
+    for (const f of waiting.splice(0)) f(last);
+    if (!last.far && coords.accuracy < 60) onFix?.({ lng, lat, z: coords.altitude ?? last.z, onLift: n.p.kind === 'remontee' && n.d < 15 });
     marker.setLngLat([lng, lat]).addTo(map);
     if (coords.heading != null && !Number.isNaN(coords.heading) && coords.speed > 1.5) heading = coords.heading;
     el.classList.toggle('dir', heading != null);
@@ -105,8 +108,12 @@ export function initGps({ map, pistes, lifts, route, showTab, isPhone }) {
     if (follow) center();
   }
 
+  let problem = '';
+  const waiting = [];
   function onErr(e) {
     if (e.code === 1) {
+      problem = 'Position refusée : autorise la localisation pour ce site.';
+      for (const f of waiting.splice(0)) f(null);
       stop();
       chip("Position refusée. Autorise la localisation pour ce site dans les réglages du téléphone, puis réessaie.");
     } else if (!last) chip('Recherche du signal GPS…');
@@ -120,9 +127,9 @@ export function initGps({ map, pistes, lifts, route, showTab, isPhone }) {
     marker.setRotation(heading);
   }
 
-  function start() {
+  function start(quiet) {
     if (!navigator.geolocation || !window.isSecureContext) return chip("La position n'est pas disponible dans ce navigateur.");
-    follow = first = true;
+    follow = first = quiet !== true;
     chip('Recherche du signal GPS…');
     watch = navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
     // boussole : l'iPhone demande une autorisation, à demander au moment du toucher
@@ -164,4 +171,18 @@ export function initGps({ map, pistes, lifts, route, showTab, isPhone }) {
     if (!route.setFromPosition(last.lng, last.lat)) return;
     if (!route.state.to && !isPhone()) $('#rTo').focus();
   };
+
+  /** Position actuelle ; allume le GPS si besoin. quiet : sans déplacer la carte. */
+  function locate({ quiet = false } = {}) {
+    if (last && Date.now() - last.t < 60000) return Promise.resolve(last.far && !quiet ? tooFar() : last);
+    if (watch == null) start(quiet);
+    if (watch == null) return Promise.resolve(null);
+    return new Promise((res) => {
+      waiting.push((p) => res(p && p.far && !quiet ? tooFar() : p));
+      setTimeout(() => res(last), 25000);
+    });
+  }
+  const tooFar = () => null; // le bandeau GPS explique déjà que l'on n'est pas sur le domaine
+
+  return { locate, last: (any) => (last && (any || !last.far) ? last : null), nearest, problem: () => problem };
 }

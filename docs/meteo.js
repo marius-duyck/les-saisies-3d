@@ -87,9 +87,47 @@ function render({ t, data, stale }) {
     <p class="hint">Sommet : Mont Bisanne · Bas : Hauteluce. Données <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0), mises à jour à ${new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}.</p>`;
 }
 
+/* ----- Conditions heure par heure au sommet, et temps actuel ----- */
+const NOW_KEY = 'meteo-heures-v1';
+let hoursJob = null;
+function hours() {
+  hoursJob ||= (async () => {
+    let old = null;
+    try { old = JSON.parse(localStorage.getItem(NOW_KEY) || 'null'); } catch {}
+    if (old && Date.now() - old.t < 20 * 60000) return old;
+    try {
+      const q = new URLSearchParams({ latitude: SITES[0].lat, longitude: SITES[0].lon, elevation: SITES[0].alt, timezone: 'Europe/Paris', forecast_days: '3',
+        current: 'temperature_2m,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,precipitation,snowfall', hourly: 'temperature_2m,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,visibility' });
+      const r = await fetch('https://api.open-meteo.com/v1/forecast?' + q);
+      if (!r.ok) throw 0;
+      const c = { t: Date.now(), d: await r.json() };
+      localStorage.setItem(NOW_KEY, JSON.stringify(c));
+      return c;
+    } catch {
+      if (old && Date.now() - old.t < 36 * 3600000) return old;
+      throw new Error('météo indisponible');
+    }
+  })().finally(() => setTimeout(() => (hoursJob = null), 1000));
+  return hoursJob;
+}
+const pack = (temp, code, cloud, wind, dir, vis) => ({ temp, code, cloud, wind, dir, vis, label: (WMO[code] || ['', 'Temps variable'])[1], icon: (WMO[code] || ['cloud'])[0] });
+
 export function initMeteo() {
   let done = false;
   return {
+    /** Prévision au sommet, à une heure donnée (jour : 0 aujourd'hui, 1 demain). */
+    async at(plus, min) {
+      const h = (await hours()).d.hourly, i = h.time.findIndex((t) => t.startsWith(todayIso())) + plus * 24 + Math.round(min / 60);
+      if (h.time[i] == null) throw new Error('hors prévision');
+      return pack(h.temperature_2m[i], h.weather_code[i], h.cloud_cover[i], h.wind_speed_10m[i], h.wind_direction_10m[i], h.visibility?.[i]);
+    },
+    /** Temps qu'il fait maintenant ; l'observation si elle est fraîche, sinon la prévision. */
+    async now() {
+      const c = await hours(), x = c.d.current;
+      if (Date.now() - c.t < 45 * 60000) return pack(x.temperature_2m, x.weather_code, x.cloud_cover, x.wind_speed_10m, x.wind_direction_10m, null);
+      const n = new Date().toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' });
+      return this.at(0, +n.slice(0, 2) * 60 + +n.slice(3));
+    },
     async show() {
       if (done) return;
       done = true;

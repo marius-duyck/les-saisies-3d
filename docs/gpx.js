@@ -221,7 +221,8 @@ function pistesAlong(pts, s, e, { cells, C }) {
 
 /* ----- Interface ----- */
 export function initGpx({ map, pistes, lifts, flyToBounds }) {
-  let A = null;
+  let A = null, onLoad = null;
+  const api = { load, clear, get: () => A, onLoad: (f) => (onLoad = f), film: null };
   let vmaxMarker = null;
   const empty = { type: 'FeatureCollection', features: [] };
 
@@ -280,6 +281,8 @@ export function initGpx({ map, pistes, lifts, flyToBounds }) {
     draw();
     renderPanel();
     fit();
+    A.sample = fileName === 'journee-exemple.gpx';
+    onLoad?.(A);
   }
 
   function draw() {
@@ -351,6 +354,7 @@ export function initGpx({ map, pistes, lifts, flyToBounds }) {
         ${stat(fmtLen(T.dist), 'Distance totale')}
         ${stat(T.duration ? fmtDur(T.duration) : '–', 'Durée')}
       </div>
+      <div class="btns"><button id="filmGo" class="btn primary">${ico('film')}Voir le film</button><button id="filmRec" class="btn ghost" hidden>${ico('video')}Créer la vidéo</button></div>
       <div class="speed-key"><span>Vitesse</span><i></i><small>0</small><small>40</small><small>80 km/h</small></div>
       ${liftCounts.size ? `<h2 class="steps-h">Remontées détectées</h2><ul class="lift-count">${[...liftCounts].sort((a, b) => b[1] - a[1]).map(([k, c]) => `<li><span class="dot lift"></span>${esc(k)}<small>×${c}</small></li>`).join('')}</ul>` : ''}
       <h2 class="steps-h">Fil de la journée</h2>
@@ -372,9 +376,12 @@ export function initGpx({ map, pistes, lifts, flyToBounds }) {
       <div class="btns"><button id="gpxFit" class="btn ghost">Recentrer</button><button id="gpxClear" class="btn ghost">Retirer la trace</button></div>
       ${A.timed ? '' : '<p class="hint">Ce fichier ne contient pas d\'horaires : vitesses et durées indisponibles.</p>'}`;
     $('#gpxClear').onclick = clear;
+    $('#filmGo').onclick = () => api.film.start(false);
+    $('#filmRec').onclick = () => api.film.start(true);
+    $('#filmRec').hidden = !api.film?.canRecord();
     $('#gpxFit').onclick = () => fit();
     for (const li of document.querySelectorAll('.gpx-steps li')) li.onclick = () => fit(+li.dataset.s, +li.dataset.e);
   }
 
-  return { load, clear, get: () => A };
+  return api;
 }

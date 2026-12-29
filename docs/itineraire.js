@@ -13,11 +13,11 @@ const LEVEL_TEXT = { all: '', nonoire: 'sans pistes noires', vb: 'uniquement sur
 const ROUTE_GLOW = '#14171b';
 const LIFT_COLOR = '#5b6470';
 
-export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds, clearSelection }) {
+export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds, clearSelection, live, setDim }) {
   const G = buildGraph(pistes, lifts);
   const liftById = new Map(lifts.features.map((f, i) => [f.properties.id, i]));
 
-  const state = { from: null, to: null, level: 'all', noDrag: false, pick: null, steps: [], coords: [] };
+  const state = { from: null, to: null, level: 'all', noDrag: false, pick: null, steps: [], coords: [], onlyOpen: true, fixed: false };
   const markers = {
     from: new maplibregl.Marker({ element: pinEl('A', 'a'), anchor: 'bottom' }),
     to: new maplibregl.Marker({ element: pinEl('B', 'b'), anchor: 'bottom' }),
@@ -75,6 +75,7 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
   }
 
   function setEndpoint(which, ep) {
+    state.fixed = false;
     if (state.program) {
       const other = which === 'from' ? 'to' : 'from';
       state.program = null;
@@ -153,11 +154,22 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
     return { from: a, ...e };
   };
 
+  // pistes et remontées fermées à éviter, si le direct est disponible
+  const closed = () => (state.onlyOpen && live.usable() ? live.shut() : null);
+  $('#rOpen').addEventListener('change', (e) => {
+    state.onlyOpen = e.target.checked;
+    compute(false);
+  });
+  live.onUpdate(() => {
+    $('#rOpenRow').hidden = !live.usable();
+    if (state.steps.length && !flying && !state.fixed) compute(false);
+  });
+
   function compute(fly) {
     stopFlyover();
     if (state.program) return computeProgram(fly);
     if (!state.from || !state.to) return render(null);
-    const opts = { allowed: LEVELS[state.level], noDrag: state.noDrag };
+    const opts = { allowed: LEVELS[state.level], noDrag: state.noDrag, avoid: closed() };
     const head = [];
     let start, target;
     const tail = [];
@@ -186,7 +198,12 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
     } else target = t.node;
 
     if (start == null || start < 0 || target == null || target < 0) return render({ error: "Ce point n'est relié à aucune piste." });
+    for (const [e, w] of [[f, 'de départ'], [t, "d'arrivée"]]) {
+      const s = opts.avoid && e.id && live.of(e.kind, e.id);
+      if (s && live.isShut(s)) warn.push(`${e.kind === 'lift' ? 'La remontée' : 'La piste'} ${w} n'est pas ouverte en ce moment.`);
+    }
     const main = shortestPath(G, start, target, opts);
+    if (!main && opts.avoid && shortestPath(G, start, target, { ...opts, avoid: null })) return render({ error: "Pas de trajet possible avec ce qui est ouvert en ce moment.", blocked: true });
     if (!main) {
       const lvl = LEVEL_TEXT[state.level];
       return render({
@@ -213,7 +230,7 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
   }
 
   function computeProgram(fly) {
-    const opts = { allowed: LEVELS[state.level], noDrag: state.noDrag };
+    const opts = { allowed: LEVELS[state.level], noDrag: state.noDrag, avoid: closed() };
     const path = [];
     const warn = [];
     let cur = null;
@@ -233,6 +250,7 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
       }
       if (cur != null && cur !== start) {
         const leg = shortestPath(G, cur, start, opts);
+        if (!leg && opts.avoid && shortestPath(G, cur, start, { ...opts, avoid: null })) return render({ error: `« ${describe(it)} » n'est pas accessible avec ce qui est ouvert en ce moment.`, blocked: true });
         if (!leg) return render({ error: `Pas de liaison possible vers « ${describe(it)} » avec ce niveau. Change l'ordre ou élargis le niveau.` });
         path.push(...leg);
       }
@@ -321,16 +339,7 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
   }
 
   // atténue les autres pistes pour faire ressortir l'itinéraire
-  const DIM = { 'piste-line': 'line-opacity', 'piste-freeride': 'line-opacity', 'piste-casing': 'line-opacity', 'lift-line': 'line-opacity',
-    'lift-drag': 'line-opacity', 'lift-casing': 'line-opacity', 'piste-area': 'fill-opacity', 'piste-labels': 'text-opacity', 'lift-labels': 'text-opacity' };
-  const base = {};
-  function dim(on) {
-    for (const [id, prop] of Object.entries(DIM)) {
-      if (!map.getLayer(id)) continue;
-      if (!(id in base)) base[id] = map.getPaintProperty(id, prop) ?? 1;
-      map.setPaintProperty(id, prop, on ? (typeof base[id] === 'number' ? base[id] * 0.35 : 0.35) : base[id]);
-    }
-  }
+  const dim = (on) => setDim('route', on);
 
   function showMessage(msg) {
     $('#rOut').innerHTML = `<p class="route-msg">${esc(msg)}</p>`;
@@ -343,7 +352,13 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
       state.coords = [];
       src?.setData(empty);
       dim(false);
-      if (res?.error) showMessage(res.error);
+      if (res?.error) {
+        showMessage(res.error);
+        if (res.blocked) {
+          $('#rOut').insertAdjacentHTML('beforeend', '<div class="btns"><button class="btn ghost" id="rIgnore">Voir le trajet quand même</button></div>');
+          $('#rIgnore').onclick = () => $('#rOpen').click();
+        }
+      }
       else $('#rOut').innerHTML = '';
       return;
     }
@@ -409,6 +424,7 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
 
   function clear() {
     stopFlyover();
+    state.fixed = false;
     state.program = null;
     state.from = state.to = null;
     for (const w of ['from', 'to']) {
@@ -517,6 +533,21 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
     return true;
   }
 
+  /** Affiche un trajet déjà calculé ailleurs (retour au point de départ). */
+  function showPath({ path, from, to, fromLabel, toLabel, note, warn = [] }) {
+    stopFlyover();
+    state.program = null;
+    state.from = { kind: 'node', node: from, label: fromLabel };
+    state.to = { kind: 'node', node: to, label: toLabel };
+    for (const w of ['from', 'to']) {
+      inputs[w].value = describe(state[w]);
+      const c = anchorOf(w, state[w]);
+      markers[w].setLngLat([c[0], c[1]]).addTo(map);
+    }
+    state.fixed = true;
+    render({ path, warn, note }, true);
+  }
+
   function setPoint(which, lng, lat, label) {
     const n = nearestNode(G, [lng, lat], 500);
     if (n < 0) return showMessage(`${label} est trop loin des pistes pour calculer un itinéraire.`);
@@ -524,6 +555,8 @@ export function initItineraire({ map, pistes, lifts, groups, index, flyToBounds,
   }
 
   return {
+    message: showMessage,
+    showPath,
     setPoint,
     setFromPosition,
     showProgram,

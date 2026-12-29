@@ -247,7 +247,54 @@ function point({ lng, lat, suns }) {
   };
 }
 
-const API = { init, shade, day, point };
+// Toutes les pistes à plusieurs heures
+const times = ({ suns }) => suns.map((s) => pisteSun(s).parts);
+
+// Altitude la plus fine disponible en un point (mètres est / nord depuis l'observateur)
+function ground(ox, oy, e, n) {
+  const x = ox + e / N.pxM, y = oy - n / N.pxM;
+  const z = sample(N, x, y);
+  return z === z ? z : sample(F, farX(x), farY(y));
+}
+
+/** Ligne d'horizon vue d'un point (un angle par demi-degré) et sommets visibles. */
+function horizon({ lng, lat, peaks }) {
+  const ox = lon2px(lng, ZN) - N.x0 - 0.5, oy = lat2px(lat, ZN) - N.y0 - 0.5;
+  const z0 = ground(ox, oy, 0, 0);
+  if (z0 !== z0) return null;
+  const eye = z0 + 2, MAX = 36000;
+  const angle = (z, d) => (Math.atan2(z - eye - d * d * CURV, d) * 180) / Math.PI;
+  const step = (d) => (d < 1500 ? 25 : d < 6000 ? 45 : 95);
+  const line = new Float32Array(720), near = new Float32Array(720);
+  for (let i = 0; i < 720; i++) {
+    const a = (i / 2) * (Math.PI / 180), s = Math.sin(a), c = Math.cos(a);
+    let best = -30, first = -30;
+    for (let d = 40; d < MAX; d += step(d)) {
+      const z = ground(ox, oy, s * d, c * d);
+      if (z !== z) break;
+      const g = angle(z, d);
+      if (g > best) best = g;
+      if (d < 3500 && g > first) first = g;
+    }
+    line[i] = best;
+    near[i] = first;
+  }
+  const kx = Math.cos((lat * Math.PI) / 180) * 111320, out = [];
+  for (const [name, x, y, z] of peaks) {
+    const e = (x - lng) * kx, n = (y - lat) * 111320, d = Math.hypot(e, n);
+    if (d < 250 || d > MAX) continue;
+    const g = angle(z, d);
+    let hid = false;
+    for (let t = 40; t < d - 250; t += step(t)) {
+      const q = ground(ox, oy, (e / d) * t, (n / d) * t);
+      if (angle(q, t) > g + 0.25) { hid = true; break; }
+    }
+    if (!hid) out.push({ name, z, d, az: ((Math.atan2(e, n) * 180) / Math.PI + 360) % 360, alt: g });
+  }
+  return { z: z0, line, near, peaks: out };
+}
+
+const API = { init, shade, day, point, times, horizon };
 self.onmessage = async (e) => {
   const { id, type, payload } = e.data;
   try {

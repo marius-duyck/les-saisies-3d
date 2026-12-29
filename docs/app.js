@@ -13,11 +13,20 @@ import { initOffline } from './offline.js';
 import { initWinter, winterSupported } from './winter.js';
 import { initGlass } from './glass.js';
 import { initRestos } from './restos.js';
+import { initLive } from './live.js';
+import { initRetour } from './retour.js';
+import { initSecours } from './secours.js';
+import { initFaites } from './faites.js';
+import { initConseils } from './conseils.js';
+import { initFilm } from './film.js';
+import { initCiel } from './ciel.js';
+import { initSommets } from './sommets.js';
 
 let cams = null;
 let route = null;
 let journee = null;
 let sun = null;
+let retour = null;
 let onInfoClose = null; // à faire quand la fiche affichée se ferme
 
 const IGN = (layer, fmt) =>
@@ -33,10 +42,12 @@ const ATTR = {
 };
 
 /* ---------- Données ---------- */
-const [pistes, lifts, meta] = await Promise.all([
+const [pistes, lifts, meta, liveNames, usualHours] = await Promise.all([
   fetch('data/pistes.geojson').then((r) => r.json()),
   fetch('data/remontees.geojson').then((r) => r.json()),
   fetch('data/domaine.json').then((r) => r.json()),
+  fetch('data/correspondance.json').then((r) => r.json()),
+  fetch('data/horaires.json').then((r) => r.json()),
 ]);
 
 const stations = {
@@ -72,7 +83,7 @@ const style = {
     terrain: { type: 'raster-dem', tiles: [TERRARIUM], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: ATTR.dem },
     shade: { type: 'raster-dem', tiles: [TERRARIUM], encoding: 'terrarium', tileSize: 256, maxzoom: 14 },
     pistes: { type: 'geojson', data: pistes, attribution: ATTR.ski, promoteId: 'id' },
-    lifts: { type: 'geojson', data: lifts },
+    lifts: { type: 'geojson', data: lifts, promoteId: 'id' },
     stations: { type: 'geojson', data: stations },
   },
   sky: {
@@ -88,6 +99,9 @@ const style = {
   layers: [],
 };
 
+// gris quand le direct indique une fermeture
+const CLOSED = ['boolean', ['feature-state', 'closed'], false];
+const GREY = '#98a2ae';
 const diffColor = ['match', ['get', 'difficulty'], ...Object.entries(DIFF).flatMap(([k, v]) => [k, v.color]), '#7a7a7a'];
 const W = (a, b, c) => ['interpolate', ['exponential', 1.6], ['zoom'], 11, a, 14, b, 17, c];
 const isLine = ['!', ['get', 'area']];
@@ -122,7 +136,7 @@ style.layers = [
   {
     id: 'piste-line', type: 'line', source: 'pistes', filter: ['all', isLine, ['!=', ['get', 'difficulty'], 'freeride']],
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': diffColor, 'line-width': W(2.2, 4.4, 9) },
+    paint: { 'line-color': ['case', CLOSED, GREY, diffColor], 'line-width': W(2.2, 4.4, 9) },
   },
   {
     id: 'piste-freeride', type: 'line', source: 'pistes', filter: ['all', isLine, ['==', ['get', 'difficulty'], 'freeride']],
@@ -143,11 +157,11 @@ style.layers = [
   },
   {
     id: 'lift-line', type: 'line', source: 'lifts', filter: ['!', isDrag],
-    paint: { 'line-color': '#14171b', 'line-width': W(1.2, 2.4, 4) },
+    paint: { 'line-color': ['case', CLOSED, GREY, '#14171b'], 'line-width': W(1.2, 2.4, 4) },
   },
   {
     id: 'lift-drag', type: 'line', source: 'lifts', filter: isDrag,
-    paint: { 'line-color': '#14171b', 'line-width': W(1, 2, 3.5), 'line-dasharray': [2.5, 1.5] },
+    paint: { 'line-color': ['case', CLOSED, GREY, '#14171b'], 'line-width': W(1, 2, 3.5), 'line-dasharray': [2.5, 1.5] },
   },
   {
     id: 'lift-stations', type: 'circle', source: 'stations', minzoom: 12,
@@ -401,6 +415,7 @@ const routeButtons = (kind, id) => {
     <button class="btn primary" data-route="to" ${d}>Y aller</button>
     <button class="btn ghost" data-route="from" ${d}>Partir d'ici</button>
     <button class="btn ghost sq" data-fav ${d} title="Ajouter aux favoris" aria-label="Favori">${ico('star')}</button>
+    ${kind === 'piste' ? `<button class="btn ghost sq" data-done data-id="${id}" aria-label="Piste faite">${ico('circle-check')}</button>` : ''}
     <button class="btn ghost sq" data-prog ${d} title="Ajouter au programme" aria-label="Ajouter au programme">${ico('list-plus')}</button>
   </div>`;
 };
@@ -429,6 +444,7 @@ function select(kind, id, { fly = false } = {}) {
         <h3>${esc(name)}</h3>
         <p class="where">Piste ${d.label.toLowerCase()}${p.ref ? ' n° ' + p.ref : ''}, ${places || 'Espace Diamant'}</p>
       </div></header>
+      ${live.line('piste', id)}
       <div class="stats">
         ${stat(fmtLen(len), 'Longueur')}
         ${stat(fmtAlt(drop), 'Dénivelé')}
@@ -438,7 +454,7 @@ function select(kind, id, { fly = false } = {}) {
         ${stat(maxSlope(measured) + ' %', 'Pente max')}
       </div>
       <div class="profile">${profileSvg(profileOf(measured, true), d.line || d.css)}</div>
-      <p class="extra">${[p.grooming === 'backcountry' ? 'Non damée' : p.grooming ? 'Damée' : '', p.lit ? 'Éclairée' : '', p.snowmaking ? 'Neige de culture' : '']
+      <p class="extra">${[live.of('piste', id)?.d ? '' : p.grooming === 'backcountry' ? 'Non damée' : p.grooming ? 'Damée' : '', p.lit ? 'Éclairée' : '', p.snowmaking ? 'Neige de culture' : '']
         .filter(Boolean).join(' · ')}</p>
       <div class="sunday" id="pisteSun"></div>
       ${routeButtons('piste', id)}`;
@@ -466,6 +482,7 @@ function select(kind, id, { fly = false } = {}) {
         <h3>${esc(p.name || p.liftLabel + ' sans nom')}</h3>
         <p class="where">${p.liftLabel}, ${p.locality || 'Espace Diamant'}</p>
       </div></header>
+      ${live.line('lift', id)}
       <div class="stats">
         ${stat(fmtLen(p.length), 'Longueur')}
         ${stat(p.rise != null ? (p.rise >= 0 ? '+' : '') + fmtAlt(p.rise) : '–', 'Dénivelé')}
@@ -513,6 +530,7 @@ map.on('click', (e) => {
   const f = featureAt(e.point);
   if (isPhone()) $('#panel').classList.add('collapsed');
   // après un choix sur la carte, on rouvre le volet correspondant sur téléphone
+  if (retour?.handleMapClick(e)) return void (isPhone() && showTab('journee'));
   if (journee?.handleMapClick(e)) return void (isPhone() && showTab('journee'));
   if (route?.handleMapClick(e, f)) {
     if (isPhone()) {
@@ -533,7 +551,7 @@ map.on('click', (e) => {
 const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: 'tip' });
 if (matchMedia('(hover: hover)').matches) map.on('mousemove', (e) => {
   const f = featureAt(e.point);
-  map.getCanvas().style.cursor = route?.picking() || journee?.picking() ? 'crosshair' : f ? 'pointer' : '';
+  map.getCanvas().style.cursor = route?.picking() || journee?.picking() || retour?.picking() ? 'crosshair' : f ? 'pointer' : '';
   if (!f) return tip.remove();
   const p = f.properties;
   const label = f.source === 'lifts' ? `${p.liftLabel} ${p.name}` : p.name ? `${p.name} (${(DIFF[p.difficulty] || DIFF.inconnue).label.toLowerCase()})` : 'Liaison';
@@ -555,6 +573,21 @@ for (const f of lifts.features) {
 }
 index.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 
+/* ---------- Atténuation : itinéraire affiché, ou pistes déjà faites ---------- */
+const DIM = { 'piste-line': 'line-opacity', 'piste-freeride': 'line-opacity', 'piste-casing': 'line-opacity', 'lift-line': 'line-opacity',
+  'lift-drag': 'line-opacity', 'lift-casing': 'line-opacity', 'piste-area': 'fill-opacity', 'piste-labels': 'text-opacity', 'lift-labels': 'text-opacity' };
+const BASE = { 'lift-casing': 0.9, 'piste-area': 0.25 };
+const dims = { route: false, done: false };
+function setDim(what, on) {
+  dims[what] = on;
+  for (const [id, prop] of Object.entries(DIM)) {
+    const b = BASE[id] ?? 1;
+    const done = dims.done && id.startsWith('piste-') && id !== 'piste-freeride';
+    map.setPaintProperty(id, prop, dims.route ? b * 0.35 : done ? ['case', ['boolean', ['feature-state', 'done'], false], b, b * 0.16] : dims.done ? b * 0.3 : b);
+  }
+}
+const live = initLive({ map, pistes, lifts, names: liveNames, usual: usualHours });
+
 /* ---------- Webcams ---------- */
 cams = await initWebcams({ map, flyToBounds, before: clearSelection });
 
@@ -567,7 +600,7 @@ const meteo = initMeteo();
 sun = initSun({ map, pistes, meta });
 
 /* ---------- Itinéraires ---------- */
-route = initItineraire({ map, pistes, lifts, groups, index, flyToBounds, select, clearSelection });
+route = initItineraire({ map, pistes, lifts, groups, index, flyToBounds, select, clearSelection, live, setDim });
 
 // Onglets du panneau
 $('#tabs').addEventListener('click', (e) => {
@@ -601,11 +634,31 @@ const gpx = initGpx({ map, pistes, lifts, flyToBounds });
 journee = initJournee({ map, pistes, lifts, groups, select, route, showTab });
 
 /* ---------- Téléphone : GPS et hors connexion ---------- */
-const gps = initGps({ map, pistes, lifts, route, showTab, isPhone });
+let faites = null;
+const gps = initGps({ map, pistes, lifts, route, showTab, isPhone, onFix: (p) => faites?.onGps(p) });
+const ready = map.isStyleLoaded() ? Promise.resolve() : new Promise((r) => map.once('load', r));
+await ready;
+faites = initFaites({ map, pistes, groups, setDim });
+retour = initRetour({ map, lifts, live, route, gps, showTab });
+const secours = await initSecours({ map, gps });
+const film = initFilm({ map, gpx });
+gpx.onLoad((A) => A.sample || faites.fromTrack(A)); // la trace d'exemple ne compte pas
+gpx.film = film;
+const conseils = initConseils({ pistes, groups, live, sun, meteo, gps, route, retour, faites, select });
+$('#adviceBtn').onclick = () => {
+  clearSelection();
+  if (isPhone()) $('#panel').classList.add('collapsed');
+  $('#infoBody').innerHTML = '<p class="hint">Je compare les pistes…</p>';
+  $('#info').hidden = false;
+  conseils.run();
+};
+const ciel = initCiel({ map, meteo, sun });
+const sommets = await initSommets({ map, sun, gps });
+live.start();
 initOffline({ meta, ortho: IGN('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'), dem: TERRARIUM });
 // ces actions se regardent sur la carte : on referme le volet
 $('#panel').addEventListener('click', (e) => {
-  if (isPhone() && e.target.closest('#overview, #sunOpen, .pick, #rdvPlace, #rFly, .steps li, #camList li, #restoList li')) $('#panel').classList.add('collapsed');
+  if (isPhone() && e.target.closest('#overview, #sunOpen, .pick, #rdvPlace, #homePick, #rFly, .steps li, #camList li, #restoList li, #filmGo, #filmRec, #homeGo')) $('#panel').classList.add('collapsed');
 });
 
 /* ---------- Thème clair / sombre ---------- */
@@ -650,4 +703,4 @@ document.addEventListener('keydown', (e) => {
 initGlass(map);
 
 // Accès console pour le débogage
-window.__app = { map, select, overview, route, gpx, journee, sun };
+window.__app = { map, select, overview, route, gpx, journee, sun, live, retour, gps, faites, conseils, film, ciel, sommets, secours, meteo };

@@ -401,5 +401,17 @@ export function initSun({ map, pistes, meta }) {
     }
   }
 
-  return { renderPisteSun, handleMapClick, setEnabled, render, isOn: () => enabled };
+  const later = (n) => {
+    const d = new Date(parisNow().day + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  };
+  /** Part au soleil de chaque tronçon, à plusieurs heures du jour (0 = aujourd'hui, 1 = demain). */
+  async function pistesAt(mins, plus = 0) {
+    await start();
+    return call('times', { suns: mins.map((m) => sunAt(later(plus), m)) });
+  }
+  const horizon = async (lng, lat, peaks) => (await start(), call('horizon', { lng, lat, peaks }));
+
+  return { pistesAt, horizon, now: () => sunAt(parisNow().day, parisNow().min), renderPisteSun, handleMapClick, setEnabled, render, isOn: () => enabled };
 }

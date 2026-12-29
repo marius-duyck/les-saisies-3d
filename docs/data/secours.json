@@ -1,0 +1,66 @@
+{
+ "source": "Fiches de l'office de tourisme des Saisies",
+ "numero": "04 79 38 93 84",
+ "postes": [
+  {
+   "n": "Brichou",
+   "at": [
+    6.574546,
+    45.768987
+   ]
+  },
+  {
+   "n": "Douce",
+   "at": [
+    6.588574,
+    45.780953
+   ]
+  },
+  {
+   "n": "Légette",
+   "at": [
+    6.557718,
+    45.756367
+   ]
+  },
+  {
+   "n": "Chard du Beurre",
+   "at": [
+    6.546882,
+    45.769114
+   ]
+  },
+  {
+   "n": "Mont Bisanne",
+   "at": [
+    6.505211,
+    45.747129
+   ]
+  },
+  {
+   "n": "Stade",
+   "at": [
+    6.528278,
+    45.758654
+   ]
+  }
+ ],
+ "medecins": [
+  {
+   "n": "Cabinet médical des Saisies",
+   "tel": "04 79 10 63 51"
+  },
+  {
+   "n": "Cabinet médical de Crest-Voland",
+   "tel": "04 56 43 95 16"
+  },
+  {
+   "n": "Cabinet du Dr Tellier, Notre-Dame-de-Bellecombe",
+   "tel": "04 79 31 78 48"
+  },
+  {
+   "n": "Cabinet médical de Flumet",
+   "tel": "04 79 31 71 79"
+  }
+ ]
+}
